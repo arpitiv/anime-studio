@@ -6,29 +6,30 @@
 <title>Anime Studio</title>
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
-<meta name="theme-color" content="#07080C" />
+<meta name="theme-color" content="#FFFFFF" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.15/dist/browsers/sodium.min.js"></script>
 <style>
   :root {
-    --bg: #07080C;
-    --surface: #10121A;
-    --surface2: #171A24;
-    --surface3: #1E2230;
-    --line: rgba(255, 255, 255, 0.08);
-    --line-strong: rgba(255, 255, 255, 0.15);
-    --text: #F4F6FC;
-    --muted: #8E95AA;
-    --dim: #5E6478;
-    --accent: #8B72FF;
-    --accent-soft: rgba(139, 114, 255, 0.14);
-    --ok: #22C55E;
-    --ok-soft: rgba(34, 197, 94, 0.14);
-    --warn: #F59E0B;
-    --warn-soft: rgba(245, 158, 11, 0.14);
-    --danger: #EF4444;
-    --danger-soft: rgba(239, 68, 68, 0.14);
+    color-scheme: light;
+    --bg: #F5F6FA;
+    --surface: #FFFFFF;
+    --surface2: #F1F3F9;
+    --surface3: #E6E9F2;
+    --line: rgba(15, 23, 42, 0.08);
+    --line-strong: rgba(15, 23, 42, 0.14);
+    --text: #0F172A;
+    --muted: #5B6477;
+    --dim: #8B95A9;
+    --accent: #5B46F6;
+    --accent-soft: rgba(91, 70, 246, 0.10);
+    --ok: #16A34A;
+    --ok-soft: rgba(22, 163, 74, 0.11);
+    --warn: #D97706;
+    --warn-soft: rgba(217, 119, 6, 0.11);
+    --danger: #DC2626;
+    --danger-soft: rgba(220, 38, 38, 0.10);
     --radius: 16px;
     --safe-b: env(safe-area-inset-bottom, 0px);
   }
@@ -46,14 +47,14 @@
   /* TOP APP BAR */
   .topbar {
     position: sticky; top: 0; z-index: 40; height: 58px;
-    background: rgba(7, 8, 12, 0.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    background: rgba(255, 255, 255, 0.90); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border-bottom: 1px solid var(--line);
     padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
   .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .logo-mark {
     width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
-    background: linear-gradient(145deg, #1A1D2B, #0D0F16);
+    background: #F5F6FA;
     border: 1px solid var(--line-strong);
     display: flex; align-items: center; justify-content: center;
   }
@@ -82,7 +83,7 @@
   /* LIVE EXECUTION STOPWATCH BANNER */
   .tracker {
     display: none; margin-bottom: 14px; padding: 14px; border-radius: var(--radius);
-    background: linear-gradient(135deg, rgba(139, 114, 255, 0.14), rgba(16, 18, 26, 0.95));
+    background: linear-gradient(135deg, rgba(91, 70, 246, 0.09), #FFFFFF);
     border: 1px solid rgba(139, 114, 255, 0.35);
   }
   .tracker.active { display: block; }
@@ -91,14 +92,14 @@
   .tracker-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
   .stopwatch {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 20px; font-weight: 700; color: #FFFFFF; letter-spacing: 0.5px;
+    font-size: 20px; font-weight: 700; color: #0F172A; letter-spacing: 0.5px;
   }
-  .pbar { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 10px 0 8px; }
+  .pbar { height: 5px; border-radius: 999px; background: rgba(15,23,42,0.08); overflow: hidden; margin: 10px 0 8px; }
   .pbar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8B72FF, #38BDF8); transition: width 0.5s ease; }
   .stage-row { display: flex; gap: 6px; flex-wrap: wrap; }
-  .stage-pill { font-size: 10.5px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.04); color: var(--muted); border: 1px solid var(--line); }
+  .stage-pill { font-size: 10.5px; padding: 3px 8px; border-radius: 999px; background: #F1F3F9; color: var(--muted); border: 1px solid var(--line); }
   .stage-pill.done { color: var(--ok); border-color: rgba(34,197,94,0.35); }
-  .stage-pill.now { color: #fff; background: rgba(139,114,255,0.22); border-color: rgba(139,114,255,0.55); font-weight: 600; }
+  .stage-pill.now { color: #5B46F6; background: rgba(91,70,246,0.12); border-color: rgba(91,70,246,0.35); font-weight: 600; }
 
   /* INSTALL APP BANNER */
   .install-banner {
@@ -115,7 +116,7 @@
   .ch-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
   .ch-card {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 14px; cursor: pointer; transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    padding: 14px; cursor: pointer; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); transition: transform 0.12s, border-color 0.15s, background 0.15s;
     display: flex; flex-direction: column; justify-content: space-between; min-height: 124px;
   }
   .ch-card:active { transform: scale(0.975); background: var(--surface2); }
@@ -128,7 +129,7 @@
   .ch-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.25; margin-bottom: 3px; }
   .ch-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-foot { margin-top: 10px; }
-  .ch-bar { height: 3px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; margin-bottom: 7px; }
+  .ch-bar { height: 3px; background: rgba(15,23,42,0.08); border-radius: 999px; overflow: hidden; margin-bottom: 7px; }
   .ch-bar > div { height: 100%; background: var(--accent); border-radius: 999px; }
   .ch-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
 
@@ -142,12 +143,12 @@
     border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600;
     padding: 8px 6px; border-radius: 9px; cursor: pointer; transition: background 0.15s, color 0.15s;
   }
-  .seg-btn.active { background: var(--surface3); color: var(--text); }
+  .seg-btn.active { background: #FFFFFF; color: var(--text); box-shadow: 0 1px 3px rgba(15,23,42,0.08); }
 
   /* CARDS & BUTTONS */
   .card {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 16px; margin-bottom: 12px;
+    padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   }
   .hero-title { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; margin: 4px 0 6px; }
   .muted { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
@@ -157,21 +158,21 @@
   }
   .badge.ok { color: var(--ok); background: var(--ok-soft); border-color: rgba(34,197,94,0.28); }
   .badge.warn { color: var(--warn); background: var(--warn-soft); border-color: rgba(245,158,11,0.28); }
-  .badge.accent { color: #B6A6FF; background: var(--accent-soft); border-color: rgba(139,114,255,0.3); }
-  .badge.danger { color: #FCA5A5; background: var(--danger-soft); border-color: rgba(239,68,68,0.3); }
+  .badge.accent { color: #5B46F6; background: var(--accent-soft); border-color: rgba(139,114,255,0.3); }
+  .badge.danger { color: #DC2626; background: var(--danger-soft); border-color: rgba(239,68,68,0.3); }
 
   .btn {
     border: 0; border-radius: 12px; padding: 11px 15px; font-size: 13.5px; font-weight: 600;
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    background: #F4F6FC; color: #07080C; transition: opacity 0.15s, transform 0.1s;
+    background: #0F172A; color: #FFFFFF; transition: opacity 0.15s, transform 0.1s;
   }
   .btn:active { transform: scale(0.98); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn.full { width: 100%; }
   .btn.accent { background: var(--accent); color: #fff; }
-  .btn.ok { background: var(--ok); color: #04130A; }
+  .btn.ok { background: var(--ok); color: #FFFFFF; }
   .btn.sec { background: var(--surface2); color: var(--text); border: 1px solid var(--line); }
-  .btn.danger { background: var(--danger-soft); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.3); }
+  .btn.danger { background: var(--danger-soft); color: #DC2626; border: 1px solid rgba(239,68,68,0.3); }
   .btn.sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
 
   .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
@@ -209,7 +210,7 @@
   /* SETTINGS GROUPED LIST */
   .settings-group {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-    overflow: hidden; margin-bottom: 14px;
+    overflow: hidden; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   }
   .set-row {
     width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--line);
@@ -241,7 +242,7 @@
   .label-row { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 6px; }
   .label-row label { margin: 0; }
   .ext-link {
-    font-size: 11.5px; font-weight: 600; color: #B6A6FF;
+    font-size: 11.5px; font-weight: 600; color: #5B46F6;
     display: inline-flex; align-items: center; gap: 3px;
   }
   input, select, textarea {
@@ -256,20 +257,20 @@
   /* ROCK-SOLID SINGLE-CONTROLLER BOTTOM SHEET DRAWER */
   .drawer-backdrop {
     position: fixed; inset: 0; z-index: 80;
-    background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, 0.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
     display: flex; align-items: flex-end; justify-content: center;
   }
   .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
   .drawer-sheet {
     width: 100%; max-width: 560px; max-height: 86dvh;
-    background: #11131C; border: 1px solid var(--line-strong); border-bottom: 0;
+    background: #FFFFFF; border: 1px solid var(--line-strong); border-bottom: 0;
     border-radius: 22px 22px 0 0; overflow: hidden; display: flex; flex-direction: column;
     transform: translateY(100%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     padding-bottom: var(--safe-b);
   }
   .drawer-backdrop.open .drawer-sheet { transform: translateY(0); }
-  .drawer-handle { width: 38px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.2); margin: 10px auto 4px; }
+  .drawer-handle { width: 38px; height: 4px; border-radius: 999px; background: rgba(15,23,42,0.16); margin: 10px auto 4px; }
   .drawer-head {
     padding: 8px 18px 12px; border-bottom: 1px solid var(--line);
     display: flex; align-items: center; justify-content: space-between;
@@ -280,7 +281,7 @@
   /* BOTTOM TAB BAR */
   .tabbar {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
-    background: rgba(10, 11, 17, 0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border-top: 1px solid var(--line);
     display: flex; justify-content: space-around;
     padding: 8px 12px calc(10px + var(--safe-b));
@@ -295,8 +296,8 @@
   /* TOAST */
   .toast {
     position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
-    z-index: 100; background: #1A1D2B; border: 1px solid var(--line-strong);
-    color: var(--text); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    z-index: 100; background: #0F172A; border: 1px solid rgba(15,23,42,0.12);
+    color: #FFFFFF; padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
     opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
     box-shadow: 0 12px 32px rgba(0,0,0,0.5); max-width: 90vw; text-align: center;
   }
@@ -313,8 +314,8 @@
   <div class="topbar-left" id="topbarLeft">
     <div class="logo-mark">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-        <rect x="3" y="5" width="3.2" height="14" rx="1.6" fill="#8B72FF"/>
-        <path d="M9.5 5.6L20 12L9.5 18.4V5.6Z" fill="#F4F6FC"/>
+        <rect x="3" y="5" width="3.2" height="14" rx="1.6" fill="#5B46F6"/>
+        <path d="M9.5 5.6L20 12L9.5 18.4V5.6Z" fill="#0F172A"/>
       </svg>
     </div>
     <div class="app-title">Anime Studio</div>
@@ -563,8 +564,8 @@ function updateTopbar() {
     left.innerHTML = `
       <div class="logo-mark">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="5" width="3.2" height="14" rx="1.6" fill="#8B72FF"/>
-          <path d="M9.5 5.6L20 12L9.5 18.4V5.6Z" fill="#F4F6FC"/>
+          <rect x="3" y="5" width="3.2" height="14" rx="1.6" fill="#5B46F6"/>
+          <path d="M9.5 5.6L20 12L9.5 18.4V5.6Z" fill="#0F172A"/>
         </svg>
       </div>
       <div class="app-title">Anime Studio</div>`;
@@ -726,7 +727,8 @@ async function pollActiveRuns() {
   try {
     const data = await ghFetch("/actions/runs?per_page=8");
     const runs = data.workflow_runs || [];
-    const active = runs.find(r => r.status === "in_progress" || r.status === "queued" || r.status === "waiting");
+    const studioRuns = runs.filter(r => !(r.name || "").toLowerCase().includes("pages"));
+    const active = studioRuns.find(r => r.status === "in_progress" || r.status === "queued" || r.status === "waiting");
     if (active) {
       STATE.activeRun = {
         id: active.id,
@@ -739,7 +741,7 @@ async function pollActiveRuns() {
       };
       renderTracker();
     } else if (STATE.activeRun && STATE.activeRun.status !== "completed") {
-      const latest = runs[0];
+      const latest = studioRuns[0];
       if (latest && latest.id !== STATE.lastCompletedRunId) {
         STATE.lastCompletedRunId = latest.id;
         STATE.activeRun.status = "completed";
@@ -1061,7 +1063,7 @@ function openKillDrawer(cid, renderedCount) {
   const ch = getChannel(cid);
   const warnHtml = renderedCount < 5
     ? `<div class="ep-card" style="border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.08);margin-bottom:10px;">
-        <div style="font-size:12.5px;color:#FBBF24;font-weight:600;">Algorithm Note: Abhi sirf ${renderedCount} episodes hue hain (Shorts ko audience dhoondhne me 5–6 eps lagte hain). Phir bhi stop karna ho toh neeche confirm karo.</div>
+        <div style="font-size:12.5px;color:#B45309;font-weight:600;">Algorithm Note: Abhi sirf ${renderedCount} episodes hue hain (Shorts ko audience dhoondhne me 5–6 eps lagte hain). Phir bhi stop karna ho toh neeche confirm karo.</div>
        </div>` : "";
   openDrawer("Kill & Start New Season", `
     ${warnHtml}
