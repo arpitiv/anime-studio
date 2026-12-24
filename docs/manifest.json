@@ -1,0 +1,9 @@
+{
+  "name": "Anime Studio",
+  "short_name": "Anime Studio",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08090e",
+  "theme_color": "#08090e",
+  "icons": []
+}

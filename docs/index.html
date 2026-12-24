@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Anime Studio v2.1</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#090a0f" />
+<script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.15/dist/browsers/sodium.min.js"></script>
+<style>
+  :root {
+    --bg: #090a0f;
+    --card: #12141e;
+    --card2: #181b28;
+    --border: #262a3d;
+    --text: #f3f5fa;
+    --muted: #98a0b8;
+    --accent: #7c5cff;
+    --accent2: #00d4ff;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding-bottom: 86px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(9,10,15,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { font-weight: 800; font-size: 16px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 8px; }
+  .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 700; border: 1px solid var(--border); background: var(--card2); color: var(--muted); }
+  .pill.ok { color: #34d399; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.12); }
+  .pill.warn { color: #fbbf24; border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.12); }
+  .pill.danger { color: #f87171; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.12); }
+  .pill.accent { color: #a78bfa; border-color: rgba(124,92,255,0.45); background: rgba(124,92,255,0.14); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 14px; }
+
+  /* Live Timer Tracker */
+  .tracker {
+    background: linear-gradient(135deg, rgba(124,92,255,0.16), rgba(0,212,255,0.08));
+    border: 1px solid rgba(124,92,255,0.5); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 14px; display: none;
+  }
+  .tracker.active { display: block; }
+  .tracker-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .timer-digits {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 22px; font-weight: 800; color: #00e5ff; letter-spacing: 1px;
+  }
+  .progress-bar { height: 7px; border-radius: 999px; background: #1e2235; overflow: hidden; margin: 10px 0 6px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 15%; transition: width 0.5s ease; }
+  .stages { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--muted); }
+  .stage-chip { padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); }
+  .stage-chip.done { color: #34d399; border-color: rgba(16,185,129,0.4); }
+  .stage-chip.now { color: #fff; border-color: var(--accent2); background: rgba(0,212,255,0.15); font-weight: 700; }
+
+  /* Grid & Cards */
+  .grid-6 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .ch-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 11px; cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+  }
+  .ch-card:hover { border-color: #464e70; }
+  .ch-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: #161829; }
+  .ch-name { font-weight: 700; font-size: 13px; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; margin-top: 6px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 14px;
+  }
+  .card h3 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 640px) { .col2 { grid-template-columns: 1fr; } }
+
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  input, select, textarea {
+    width: 100%; background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 9px 11px; font-size: 13px; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  button {
+    border: 0; border-radius: 10px; padding: 9px 13px; font-weight: 700; font-size: 12.5px;
+    cursor: pointer; color: #fff; background: var(--accent); display: inline-flex; align-items: center; gap: 6px;
+  }
+  button.sec { background: var(--card2); border: 1px solid var(--border); color: var(--text); }
+  button.ok { background: var(--ok); color: #04130c; }
+  button.warn { background: var(--warn); color: #191002; }
+  button.danger { background: var(--danger); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.sm { padding: 6px 10px; font-size: 11.5px; }
+
+  /* AI Showrunner Chat */
+  .chat-box {
+    background: #0d0f17; border: 1px solid var(--border); border-radius: 12px;
+    height: 330px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg { max-width: 88%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 3px; }
+  .msg.ai { align-self: flex-start; background: var(--card2); border: 1px solid var(--border); border-bottom-left-radius: 3px; }
+  .approval-card {
+    margin-top: 8px; background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.45);
+    border-radius: 11px; padding: 10px 12px;
+  }
+  .approval-card .ac-title { font-weight: 800; font-size: 12.5px; color: #34d399; margin-bottom: 4px; }
+  .approval-card .ac-body { font-size: 12px; color: var(--text); margin-bottom: 8px; }
+  .quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .qchip {
+    font-size: 11px; padding: 5px 9px; border-radius: 999px; background: var(--card2);
+    border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .qchip:hover { color: #fff; border-color: var(--accent); }
+
+  /* Episode List */
+  .ep-item {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px;
+  }
+  .ep-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Settings Key Pools */
+  .key-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .key-row input { flex: 1; font-family: ui-monospace, monospace; font-size: 12px; }
+
+  /* Bottom Nav */
+  nav.bottom {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(12,14,22,0.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 12px;
+  }
+  nav.bottom button {
+    background: transparent; color: var(--muted); flex-direction: column; gap: 3px; font-size: 11px; padding: 4px 16px;
+  }
+  nav.bottom button.active { color: var(--accent2); }
+  .toast {
+    position: fixed; top: 64px; right: 14px; z-index: 90; max-width: 320px;
+    background: #1a1e30; border: 1px solid var(--accent); color: #fff;
+    padding: 10px 14px; border-radius: 11px; font-size: 12.5px; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  .toast.show { display: block; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">🎬 ANIME STUDIO <span class="pill accent">v2.1</span></div>
+  <div class="row">
+    <span id="connStatus" class="pill">Not Connected</span>
+    <button class="sec sm" onclick="refreshAll(true)">↻ Sync</button>
+  </div>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<div class="wrap">
+  <!-- LIVE EXECUTION STOPWATCH & STAGE TRACKER -->
+  <div id="liveTracker" class="tracker">
+    <div class="tracker-top">
+      <div>
+        <div id="trackerTitle" style="font-weight:800;font-size:14px;">🧠 Running Studio Job...</div>
+        <div id="trackerSub" class="muted">Syncing with GitHub Actions...</div>
+      </div>
+      <div style="text-align:right;">
+        <div id="trackerTimer" class="timer-digits">00:00</div>
+        <div id="trackerStatus" class="pill accent">IN PROGRESS</div>
+      </div>
+    </div>
+    <div class="progress-bar"><div id="trackerBar" class="progress-fill"></div></div>
+    <div id="trackerStages" class="stages"></div>
+  </div>
+
+  <!-- TAB 1: 6 CHANNELS COMMAND CENTER -->
+  <section id="tab-channels">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+      <div style="font-weight:800;font-size:14px;">📺 6 Channel Slots (1 Channel = 1 Active Season)</div>
+      <div class="muted" id="istClock">IST --:--</div>
+    </div>
+    <div id="channelGrid" class="grid-6"></div>
+
+    <!-- ACTIVE CHANNEL WORKSPACE -->
+    <div id="channelWorkspace"></div>
+  </section>
+
+  <!-- TAB 2: SETTINGS (ZERO GITHUB SECRETS PAGE NEEDED) -->
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h3>🔗 GitHub Repo Connection (Stored Only on This Device)</h3>
+      <div class="col2">
+        <div>
+          <label>GitHub Repo (owner/repo)</label>
+          <input id="set_repo" placeholder="e.g. arpitiv/anime-studio" />
+        </div>
+        <div>
+          <label>GitHub Personal Access Token (PAT · repo + workflow)</label>
+          <input id="set_pat" type="password" placeholder="ghp_xxxxxxxxxxxx" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button onclick="saveLocalSettings(); refreshAll(true);">💾 Save & Connect</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📨 Direct Telegram Connection (Zero GitHub Needed)</h3>
+      <div class="muted" style="margin-bottom:10px;">
+        BotFather se Bot Token aur Apna Chat ID daalo — har season plan aur daily rendered episode seedha Telegram pe aayega.
+      </div>
+      <div class="col2">
+        <div>
+          <label>TELEGRAM_BOT_TOKEN</label>
+          <input id="set_tg_token" type="password" placeholder="123456789:ABCdef..." />
+        </div>
+        <div>
+          <label>TELEGRAM_CHAT_ID</label>
+          <input id="set_tg_chat" placeholder="e.g. 987654321" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="sec" onclick="testTelegram()">📨 Test Telegram Now</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔑 Multi-Key API Pools (+ Add Key Rotation)</h3>
+      <div class="muted" style="margin-bottom:10px;">
+        2–3 alag Gmail se Gemini keys add karo — engine & AI Chat automatically rotate karenge bina rate-limit ruke.
+      </div>
+      <div id="poolContainer"></div>
+      <div class="col2" style="margin-top:10px;">
+        <div>
+          <label>Optional Cloudflare Account ID (CF_ACCOUNT_ID)</label>
+          <input id="set_cf_id" placeholder="Optional backup image engine" />
+        </div>
+        <div>
+          <label>Optional Cloudflare API Token (CF_API_TOKEN)</label>
+          <input id="set_cf_tok" type="password" placeholder="Optional" />
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>Optional Paid Image Key (PAID_IMAGE_API_KEY — Future 10/10 Upgrade)</label>
+        <input id="set_paid_img" type="password" placeholder="Leave blank for 100% Free ₹0 Flux mode" />
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button class="ok" onclick="syncAllSecretsToGitHub()">🔐 1-Tap Encrypted Sync to GitHub Secrets</button>
+        <button class="sec" onclick="saveLocalSettings()">💾 Save Local Only</button>
+      </div>
+      <div id="syncLog" class="muted" style="margin-top:8px;"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom">
+  <button id="nav-channels" class="active" onclick="switchTab('channels')">📺<span>6 Channels</span></button>
+  <button id="nav-settings" onclick="switchTab('settings')">⚙️<span>Settings & APIs</span></button>
+</nav>
+
+<script>
+const CATEGORIES = {
+  underdog_action: { label: "⚡ Underdog Action", short: "Underdog Action" },
+  action_romance: { label: "❤️‍🔥 Action + Forbidden Romance", short: "Action Romance" },
+  revenge_regression: { label: "⏳ Revenge Regression", short: "Revenge Regression" },
+  mind_game: { label: "🧠 Psycho Mind-Game", short: "Mind-Game" },
+  mythic_cyberpunk: { label: "🔥 Mythic Cyberpunk", short: "Mythic Cyberpunk" },
+  emotional_romance: { label: "💔 Emotional Romance", short: "Emotional Romance" }
+};
+const FLAVORS = {
+  savage_fast: "⚡ Savage & Fast",
+  dark_gritty: "🩸 Dark & Gritty",
+  emotional_deep: "💔 Emotional & Deep"
+};
+const POOL_DEFS = [
+  { key: "GEMINI_API_KEYS", label: "Gemini API Keys (Story + AI Chat + 2-Speaker TTS)" },
+  { key: "GROQ_API_KEYS", label: "Groq API Keys (Fast Backup LLM + AI Chat)" },
+  { key: "HF_TOKENS", label: "HuggingFace Tokens (Free FLUX.1-schnell Art)" },
+  { key: "XAI_API_KEYS", label: "Optional xAI / Grok Keys" }
+];
+
+let STATE = {
+  channelsDoc: null,
+  channelsSha: "",
+  catalog: { seasons: {} },
+  bibles: {},
+  selectedChannelId: "ch1",
+  activeRun: null,
+  timerInterval: null,
+  pollInterval: null,
+  lastCompletedRunId: null
+};
+
+function toast(msg, ms = 3200) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+function getSettings() {
+  try {
+    return JSON.parse(localStorage.getItem("kuro_v21_settings") || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveLocalSettings() {
+  const s = getSettings();
+  s.repo = (document.getElementById("set_repo").value || "").trim();
+  s.pat = (document.getElementById("set_pat").value || "").trim();
+  s.tg_token = (document.getElementById("set_tg_token").value || "").trim();
+  s.tg_chat = (document.getElementById("set_tg_chat").value || "").trim();
+  s.cf_id = (document.getElementById("set_cf_id").value || "").trim();
+  s.cf_tok = (document.getElementById("set_cf_tok").value || "").trim();
+  s.paid_img = (document.getElementById("set_paid_img").value || "").trim();
+  s.pools = s.pools || {};
+  POOL_DEFS.forEach(p => {
+    const inputs = document.querySelectorAll(`[data-pool="${p.key}"]`);
+    s.pools[p.key] = Array.from(inputs).map(i => i.value.trim()).filter(Boolean);
+  });
+  localStorage.setItem("kuro_v21_settings", JSON.stringify(s));
+  toast("✅ Settings saved on device!");
+  return s;
+}
+
+function renderSettingsUI() {
+  const s = getSettings();
+  document.getElementById("set_repo").value = s.repo || "";
+  document.getElementById("set_pat").value = s.pat || "";
+  document.getElementById("set_tg_token").value = s.tg_token || "";
+  document.getElementById("set_tg_chat").value = s.tg_chat || "";
+  document.getElementById("set_cf_id").value = s.cf_id || "";
+  document.getElementById("set_cf_tok").value = s.cf_tok || "";
+  document.getElementById("set_paid_img").value = s.paid_img || "";
+
+  const cont = document.getElementById("poolContainer");
+  cont.innerHTML = "";
+  POOL_DEFS.forEach(p => {
+    const vals = (s.pools && s.pools[p.key] && s.pools[p.key].length) ? s.pools[p.key] : [""];
+    const box = document.createElement("div");
+    box.style.marginBottom = "12px";
+    box.innerHTML = `<label>${p.label}</label><div id="pool_${p.key}"></div>
+      <button class="sec sm" type="button" onclick="addPoolInput('${p.key}')">+ Add Key</button>`;
+    cont.appendChild(box);
+    const list = box.querySelector(`#pool_${p.key}`);
+    vals.forEach(v => list.appendChild(makeKeyRow(p.key, v)));
+  });
+}
+
+function makeKeyRow(poolKey, val = "") {
+  const row = document.createElement("div");
+  row.className = "key-row";
+  row.innerHTML = `<input type="password" data-pool="${poolKey}" value="${escapeAttr(val)}" placeholder="Paste key..." />
+    <button class="sec sm" type="button" onclick="this.parentElement.remove()">✕</button>`;
+  return row;
+}
+
+function addPoolInput(poolKey) {
+  document.getElementById(`pool_${poolKey}`).appendChild(makeKeyRow(poolKey, ""));
+}
+
+function escapeAttr(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+function escapeHtml(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function switchTab(tab) {
+  document.getElementById("tab-channels").classList.toggle("hidden", tab !== "channels");
+  document.getElementById("tab-settings").classList.toggle("hidden", tab !== "settings");
+  document.getElementById("nav-channels").classList.toggle("active", tab === "channels");
+  document.getElementById("nav-settings").classList.toggle("active", tab === "settings");
+}
+
+/* ================= GITHUB API HELPERS ================= */
+async function ghFetch(path, opts = {}) {
+  const s = getSettings();
+  if (!s.repo || !s.pat) throw new Error("Set GitHub Repo & PAT in Settings first.");
+  const url = `https://api.github.com/repos/${s.repo}${path}`;
+  const res = await fetch(url, {
+    ...opts,
+    headers: {
+      "Authorization": `Bearer ${s.pat}`,
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json",
+      ...(opts.headers || {})
+    }
+  });
+  if (res.status === 204) return { ok: true };
+  const txt = await res.text();
+  let data = {};
+  try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = { raw: txt }; }
+  if (!res.ok) throw new Error(data.message || `GitHub API ${res.status}`);
+  return data;
+}
+
+async function ghGetJsonFile(repoPath) {
+  const res = await ghFetch(`/contents/${repoPath}?ref=main&t=${Date.now()}`);
+  const bin = atob((res.content || "").replace(/\n/g, ""));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  const text = new TextDecoder("utf-8").decode(bytes);
+  return { data: JSON.parse(text), sha: res.sha };
+}
+
+async function ghPutJsonFile(repoPath, obj, sha, message) {
+  const text = JSON.stringify(obj, null, 2);
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  const content = btoa(bin);
+  const body = { message, content, branch: "main" };
+  if (sha) body.sha = sha;
+  return ghFetch(`/contents/${repoPath}`, { method: "PUT", body: JSON.stringify(body) });
+}
+
+async function dispatchWorkflow(workflowFile, inputs = {}) {
+  await ghFetch(`/actions/workflows/${workflowFile}/dispatches`, {
+    method: "POST",
+    body: JSON.stringify({ ref: "main", inputs })
+  });
+  toast(`🚀 Triggered ${workflowFile}! Live timer starting...`, 4000);
+  startOptimisticTracker(workflowFile, inputs);
+  setTimeout(pollActiveRuns, 3500);
+}
+
+/* ================= ENCRYPTED SECRETS SYNC & TELEGRAM TEST ================= */
+async function testTelegram() {
+  const s = saveLocalSettings();
+  if (!s.tg_token || !s.tg_chat) return toast("Telegram Bot Token aur Chat ID dono daalo!");
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${s.tg_token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: s.tg_chat,
+        text: "🎬 Anime Studio v2.1 Connected! Ab har season plan aur daily auto-rendered episode seedha yahan aayega."
+      })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.description || "Telegram error");
+    toast("✅ Telegram Connected! Check your Telegram message.");
+  } catch (e) {
+    toast("❌ Telegram Test Failed: " + e.message, 4500);
+  }
+}
+
+async function syncAllSecretsToGitHub() {
+  const s = saveLocalSettings();
+  const log = document.getElementById("syncLog");
+  if (!s.repo || !s.pat) return toast("GitHub Repo aur PAT pehle save karo!");
+  log.textContent = "🔐 Fetching repo public key & encrypting with libsodium...";
+  try {
+    await sodium.ready;
+    const pk = await ghFetch("/actions/secrets/public-key");
+    const pubBytes = sodium.from_base64(pk.key, sodium.base64_variants.ORIGINAL);
+    const secretsMap = {
+      GEMINI_API_KEYS: (s.pools?.GEMINI_API_KEYS || []).join("\n"),
+      GROQ_API_KEYS: (s.pools?.GROQ_API_KEYS || []).join("\n"),
+      HF_TOKENS: (s.pools?.HF_TOKENS || []).join("\n"),
+      XAI_API_KEYS: (s.pools?.XAI_API_KEYS || []).join("\n"),
+      CF_ACCOUNT_ID: s.cf_id || "",
+      CF_API_TOKEN: s.cf_tok || "",
+      PAID_IMAGE_API_KEY: s.paid_img || "",
+      TELEGRAM_BOT_TOKEN: s.tg_token || "",
+      TELEGRAM_CHAT_ID: s.tg_chat || ""
+    };
+    let synced = 0;
+    for (const [name, val] of Object.entries(secretsMap)) {
+      if (!val) continue;
+      const msgBytes = sodium.from_string(val);
+      const sealed = sodium.crypto_box_seal(msgBytes, pubBytes);
+      const enc = sodium.to_base64(sealed, sodium.base64_variants.ORIGINAL);
+      await ghFetch(`/actions/secrets/${name}`, {
+        method: "PUT",
+        body: JSON.stringify({ encrypted_value: enc, key_id: pk.key_id })
+      });
+      synced++;
+    }
+    log.textContent = `✅ Synced ${synced} encrypted secrets to GitHub Actions!`;
+    toast(`🔐 ${synced} Secrets synced cleanly!`);
+  } catch (e) {
+    log.textContent = "❌ Sync Error: " + e.message;
+    toast("❌ Secret Sync Failed: " + e.message, 4500);
+  }
+}
+
+/* ================= LIVE STOPWATCH & STAGE TRACKER ================= */
+function getStagesForWorkflow(name) {
+  const n = (name || "").toLowerCase();
+  if (n.includes("plan")) {
+    return ["Pass 1: Concept Battle", "Pass 2: Character DNA", "Pass 3: 3-Act Arc", "Pass 4: 30-Ep Expansion", "Pass 5: Critic Audit"];
+  }
+  if (n.includes("pivot") || n.includes("control")) {
+    return ["Load Channel State", "AI Rewrite / Control", "Save & Telegram Alert"];
+  }
+  if (n.includes("movie") || n.includes("compile")) {
+    return ["Fetch 16:9 Cuts", "Seamless Stitch", "Audio Mastering", "Upload Full Movie"];
+  }
+  return ["Connected Storyboard", "12 Master Panels", "2-Speaker Dub", "9:16 + 16:9 VFX", "Releases + Telegram"];
+}
+
+function startOptimisticTracker(wfName, inputs) {
+  STATE.activeRun = {
+    id: "pending_" + Date.now(),
+    name: wfName,
+    status: "queued",
+    startedAt: Date.now(),
+    subtitle: inputs.channel_id ? `Channel: ${inputs.channel_id.toUpperCase()} · Queued on GitHub Actions...` : "Queued on GitHub Actions...",
+    stages: getStagesForWorkflow(wfName),
+    stageIndex: 0
+  };
+  renderTracker();
+}
+
+function formatMMSS(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const r = String(s % 60).padStart(2, "0");
+  return `${m}:${r}`;
+}
+
+function renderTracker() {
+  const el = document.getElementById("liveTracker");
+  if (!STATE.activeRun) {
+    el.classList.remove("active");
+    return;
+  }
+  el.classList.add("active");
+  const r = STATE.activeRun;
+  const elapsedSec = (Date.now() - r.startedAt) / 1000;
+  document.getElementById("trackerTitle").textContent =
+    (r.name.toLowerCase().includes("plan") ? "🧠 Script Analysis Timer · " : "🎬 Video Render Timer · ") + r.name;
+  document.getElementById("trackerSub").textContent = r.subtitle || "Running on GitHub Actions...";
+  document.getElementById("trackerTimer").textContent = formatMMSS(elapsedSec);
+  const stPill = document.getElementById("trackerStatus");
+  stPill.textContent = (r.status || "in_progress").toUpperCase().replace("_", " ");
+  stPill.className = "pill " + (r.status === "completed" ? "ok" : "accent");
+
+  // Estimate stage progression smoothly if GitHub job steps are still in single python step
+  const total = r.stages.length;
+  let activeIdx = r.stageIndex || 0;
+  if (r.status === "in_progress") {
+    const estDuration = r.name.toLowerCase().includes("plan") ? 480 : 300;
+    const estIdx = Math.min(total - 1, Math.floor((elapsedSec / estDuration) * total));
+    activeIdx = Math.max(activeIdx, estIdx);
+  } else if (r.status === "completed") {
+    activeIdx = total;
+  }
+  const pct = r.status === "completed" ? 100 : Math.min(95, Math.max(10, Math.round(((activeIdx + 0.5) / total) * 100)));
+  document.getElementById("trackerBar").style.width = pct + "%";
+
+  document.getElementById("trackerStages").innerHTML = r.stages.map((st, idx) => {
+    const cls = idx < activeIdx ? "stage-chip done" : (idx === activeIdx ? "stage-chip now" : "stage-chip");
+    const icon = idx < activeIdx ? "✓ " : (idx === activeIdx ? "● " : "");
+    return `<span class="${cls}">${icon}${escapeHtml(st)}</span>`;
+  }).join("");
+}
+
+async function pollActiveRuns() {
+  const s = getSettings();
+  if (!s.repo || !s.pat) return;
+  try {
+    const data = await ghFetch("/actions/runs?per_page=8");
+    const runs = data.workflow_runs || [];
+    const active = runs.find(r => r.status === "in_progress" || r.status === "queued" || r.status === "waiting");
+    if (active) {
+      const startMs = new Date(active.run_started_at || active.created_at).getTime();
+      STATE.activeRun = {
+        id: active.id,
+        name: active.name,
+        status: active.status,
+        startedAt: startMs,
+        subtitle: `Run #${active.run_number} · Status: ${active.status}`,
+        stages: getStagesForWorkflow(active.name),
+        stageIndex: active.status === "in_progress" ? 1 : 0
+      };
+      renderTracker();
+    } else if (STATE.activeRun && STATE.activeRun.status !== "completed") {
+      // Transitioned to done!
+      const latest = runs[0];
+      if (latest && latest.id !== STATE.lastCompletedRunId) {
+        STATE.lastCompletedRunId = latest.id;
+        STATE.activeRun.status = "completed";
+        STATE.activeRun.subtitle = `✅ Finished (${latest.conclusion || "success"}) — Refreshing studio data...`;
+        renderTracker();
+        toast(`✅ ${latest.name} complete!`);
+        await refreshAll(false);
+        setTimeout(() => { STATE.activeRun = null; renderTracker(); }, 12000);
+      }
+    }
+  } catch (e) {
+    // Silent poll failure
+  }
+}
+
+/* ================= LOAD & RENDER 6 CHANNELS ================= */
+async function refreshAll(showToast = false) {
+  const s = getSettings();
+  const statusEl = document.getElementById("connStatus");
+  if (!s.repo || !s.pat) {
+    statusEl.textContent = "Setup Settings";
+    statusEl.className = "pill warn";
+    renderEmptySetup();
+    return;
+  }
+  try {
+    const chRes = await ghGetJsonFile("data/channels.json");
+    STATE.channelsDoc = chRes.data;
+    STATE.channelsSha = chRes.sha;
+    try {
+      const catRes = await ghGetJsonFile("data/catalog.json");
+      STATE.catalog = catRes.data || { seasons: {} };
+    } catch (e) {
+      STATE.catalog = { seasons: {} };
+    }
+    statusEl.textContent = "Connected";
+    statusEl.className = "pill ok";
+    renderChannelGrid();
+    await loadActiveChannelBible();
+    renderChannelWorkspace();
+    pollActiveRuns();
+    if (showToast) toast("↻ Synced with GitHub!");
+  } catch (e) {
+    statusEl.textContent = "Sync Error";
+    statusEl.className = "pill danger";
+    toast("❌ " + e.message, 4000);
+  }
+}
+
+function renderEmptySetup() {
+  document.getElementById("channelGrid").innerHTML = "";
+  document.getElementById("channelWorkspace").innerHTML = `
+    <div class="card" style="text-align:center;padding:28px 16px;">
+      <h3>👋 Welcome to Anime Studio v2.1</h3>
+      <div class="muted" style="margin-bottom:14px;">
+        Settings tab me apna GitHub Repo, PAT, API Keys aur Telegram Bot Token/Chat ID daalo — phir yahan 6 Channels + AI Showrunner Chat + Daily Auto-Render sab live ho jaayega.
+      </div>
+      <button onclick="switchTab('settings')">⚙️ Open Settings</button>
+    </div>`;
+}
+
+function getSelectedChannel() {
+  if (!STATE.channelsDoc) return null;
+  return (STATE.channelsDoc.channels || []).find(c => c.id === STATE.selectedChannelId) || STATE.channelsDoc.channels[0];
+}
+
+function getRenderedEps(seriesId) {
+  if (!seriesId) return [];
+  return (STATE.catalog.seasons && STATE.catalog.seasons[seriesId] && STATE.catalog.seasons[seriesId].episodes) || [];
+}
+
+function renderChannelGrid() {
+  const grid = document.getElementById("channelGrid");
+  if (!STATE.channelsDoc) return;
+  grid.innerHTML = STATE.channelsDoc.channels.map(ch => {
+    const eps = getRenderedEps(ch.active_series_id);
+    const sel = ch.id === STATE.selectedChannelId ? "selected" : "";
+    const statusMap = {
+      idle: ["Idle", ""],
+      ready: ["Review Script", "warn"],
+      active_autopilot: ["Autopilot ON", "ok"],
+      paused: ["Paused", "danger"],
+      completed: ["30/30 Done", "accent"]
+    };
+    const [stLabel, stCls] = statusMap[ch.status] || [ch.status, ""];
+    return `
+      <div class="ch-card ${sel}" onclick="selectChannel('${ch.id}')">
+        <div class="row" style="justify-content:space-between;">
+          <span style="font-size:11px;font-weight:800;color:var(--accent2);">${ch.id.toUpperCase()}</span>
+          <span class="pill ${stCls}" style="font-size:10px;">${stLabel}</span>
+        </div>
+        <div class="ch-name">${escapeHtml(ch.name)}</div>
+        <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          ${escapeHtml(ch.active_series_title || (CATEGORIES[ch.category]?.short || ch.category))}
+        </div>
+        <div class="ch-meta">
+          <span>🎬 ${eps.length}/30</span>
+          <span>⏰ ${escapeHtml(ch.schedule_time_ist || "18:00")} IST</span>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function selectChannel(cid) {
+  STATE.selectedChannelId = cid;
+  renderChannelGrid();
+  await loadActiveChannelBible();
+  renderChannelWorkspace();
+}
+
+async function loadActiveChannelBible() {
+  const ch = getSelectedChannel();
+  if (!ch || !ch.active_series_id) return;
+  if (STATE.bibles[ch.active_series_id]) return;
+  try {
+    const res = await ghGetJsonFile(`data/seasons/${ch.active_series_id}/season_bible.json`);
+    STATE.bibles[ch.active_series_id] = res.data;
+  } catch (e) {
+    // Bible might still be generating
+  }
+}
+
+function renderChannelWorkspace() {
+  const ch = getSelectedChannel();
+  if (!ch) return;
+  const eps = getRenderedEps(ch.active_series_id);
+  const bible = ch.active_series_id ? STATE.bibles[ch.active_series_id] : null;
+  const ws = document.getElementById("channelWorkspace");
+
+  const catOptions = Object.entries(CATEGORIES).map(([k, v]) =>
+    `<option value="${k}" ${ch.category === k ? "selected" : ""}>${v.label}</option>`).join("");
+  const flvOptions = Object.entries(FLAVORS).map(([k, v]) =>
+    `<option value="${k}" ${ch.flavor === k ? "selected" : ""}>${v}</option>`).join("");
+
+  let primaryButtons = "";
+  if (!ch.active_series_id) {
+    primaryButtons = `
+      <div style="margin-top:10px;">
+        <label>Optional Custom Story Idea (ya blank chhodo AI khud best viral concept choose karega)</label>
+        <input id="ch_premise" placeholder="e.g. Ek gareeb delivery boy ko 24 ghante pehle ka future dikhne lagta hai..." />
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button onclick="triggerPlanSeason('${ch.id}', 'deep')">🧠 Start Deep 5-Pass Analysis (10–15m)</button>
+        <button class="sec" onclick="triggerPlanSeason('${ch.id}', 'fast')">⚡ Quick 2-Pass Plan (2m)</button>
+      </div>`;
+  } else {
+    primaryButtons = `<div class="row" style="margin-top:12px;">`;
+    if (!ch.bible_approved) {
+      primaryButtons += `<button class="ok" onclick="triggerChannelControl('${ch.id}', 'approve_and_activate')">✅ Finalize Script & Start Daily Auto-Render (${escapeHtml(ch.schedule_time_ist)} IST)</button>`;
+    } else if (ch.status === "paused") {
+      primaryButtons += `<button class="ok" onclick="triggerChannelControl('${ch.id}', 'resume')">▶️ Resume Autopilot</button>`;
+    } else if (ch.status === "active_autopilot") {
+      primaryButtons += `<button class="sec" onclick="triggerChannelControl('${ch.id}', 'pause')">⏸ Pause Autopilot</button>`;
+    }
+    primaryButtons += `
+      <button onclick="triggerRenderNext('${ch.active_series_id}')">🎬 Render Next Ep (#${eps.length + 1})</button>
+      <button class="warn" onclick="promptPivot('${ch.id}', ${eps.length + 1})">🔄 Mid-Season Pivot</button>
+      <button class="danger" onclick="promptKillAndNew('${ch.id}', ${eps.length})">🛑 Kill & New Story</button>
+      ${eps.length >= 2 ? `<button class="sec" onclick="triggerCompileMovie('${ch.active_series_id}')">🍿 Compile 16:9 Movie</button>` : ""}
+    </div>`;
+  }
+
+  ws.innerHTML = `
+    <!-- 1. CHANNEL CONTROLS & CUSTOM IST SCHEDULER -->
+    <div class="card">
+      <h3>
+        <span>⚙️ ${escapeHtml(ch.name)}</span>
+        <span class="pill ${ch.autopilot_enabled ? 'ok' : 'warn'}">${ch.autopilot_enabled ? 'AUTOPILOT ON · ' + ch.schedule_time_ist + ' IST' : (ch.bible_approved ? 'PAUSED' : 'SCRIPT NOT FINALIZED')}</span>
+      </h3>
+      <div class="col2">
+        <div>
+          <label>Channel Name</label>
+          <input id="ch_name" value="${escapeAttr(ch.name)}" />
+        </div>
+        <div>
+          <label>⏰ Daily Auto-Render Time (IST — Har Channel Ka Alag Set Karo)</label>
+          <input id="ch_time" type="time" value="${escapeAttr(ch.schedule_time_ist || '18:00')}" />
+        </div>
+      </div>
+      <div class="col2" style="margin-top:8px;">
+        <div>
+          <label>Category</label>
+          <select id="ch_cat">${catOptions}</select>
+        </div>
+        <div>
+          <label>Flavor</label>
+          <select id="ch_flv">${flvOptions}</select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="sec sm" onclick="saveChannelConfig('${ch.id}')">💾 Save Channel & Schedule Time</button>
+        <span class="muted">Note: Script finalize hone ke baad hi daily auto-render chalu hota hai.</span>
+      </div>
+      ${primaryButtons}
+    </div>
+
+    <!-- 2. PER-CHANNEL AI SHOWRUNNER CHAT + APPROVAL CARDS -->
+    <div class="card">
+      <h3>
+        <span>🤖 AI Showrunner Chat · ${ch.id.toUpperCase()}</span>
+        <button class="sec sm" onclick="clearChannelChat('${ch.id}')">Clear Chat</button>
+      </h3>
+      <div class="muted" style="margin-bottom:8px;">
+        Yahan Hinglish me discuss karo — final hone pe AI khud <b>Approval Card</b> bhejega. Confirm dabate hi execute ho jaayega!
+      </div>
+      <div id="chatBox" class="chat-box"></div>
+      <div class="quick-chips">
+        <span class="qchip" onclick="sendQuickChat('Is channel ke liye ek brutal viral 30-ep concept pitch karo')">💡 Pitch Viral Concept</span>
+        <span class="qchip" onclick="sendQuickChat('Views kam aa rahe hain — kya isko kill karke naya season shuru karein ya pivot karein?')">📉 Views Kam — Pivot ya Kill?</span>
+        <span class="qchip" onclick="sendQuickChat('Script final hai, daily auto-render schedule activate kar do')">✅ Finalize & Activate</span>
+        <span class="qchip" onclick="sendQuickChat('Agla episode abhi turant render kar do')">🎬 Render Next Ep</span>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <input id="chatInput" style="flex:1;" placeholder="AI Showrunner se baat karo (Hinglish/English)..." onkeydown="if(event.key==='Enter') sendChannelChat()" />
+        <button id="chatSendBtn" onclick="sendChannelChat()">Send ➤</button>
+      </div>
+    </div>
+
+    <!-- 3. SEASON BIBLE & EPISODES -->
+    <div class="card">
+      <h3>
+        <span>📖 Active Season Bible & Episodes (${eps.length}/30 Rendered)</span>
+        ${bible?.critic_audit?.readiness_score ? `<span class="pill ok">Critic ${bible.critic_audit.readiness_score}/10</span>` : ""}
+      </h3>
+      ${renderBibleSection(ch, bible, eps)}
+    </div>
+  `;
+
+  renderChatMessages(ch.id);
+}
+
+function renderBibleSection(ch, bible, renderedEps) {
+  if (!ch.active_series_id) {
+    const archived = ch.archived_series || [];
+    return `<div class="muted">Abhi koi active season nahi hai. Upar AI Chat me discuss karo ya "Start Deep 5-Pass Analysis" dabao.</div>`
+      + (archived.length ? `<div style="margin-top:10px;"><label>Archived Past Seasons (AI Lessons Saved)</label>`
+      + archived.map(a => `<div class="ep-item"><b>${escapeHtml(a.title)}</b> (Stopped at Ep ${a.stopped_at_ep}) — <span class="muted">${escapeHtml(a.reason)}</span></div>`).join("") + `</div>` : "");
+  }
+  if (!bible) {
+    return `<div class="muted">Season ID: <b>${escapeHtml(ch.active_series_id)}</b> — Bible load ho raha hai ya abhi generate ho raha hai.</div>`;
+  }
+  const renderedMap = {};
+  renderedEps.forEach(e => { renderedMap[intVal(e.ep)] = e; });
+
+  const charsHtml = (bible.characters || []).map(c =>
+    `<div class="ep-item"><b>${escapeHtml(c.name)}</b> (${escapeHtml(c.role)} · Seed: <code>${c.seed || '-'}</code>)<br><span class="muted">${escapeHtml(c.visual_dna)}</span></div>`
+  ).join("");
+
+  const epsHtml = (bible.episodes || []).map(e => {
+    const r = renderedMap[intVal(e.ep)];
+    return `
+      <div class="ep-item">
+        <div class="ep-head">
+          <div><b>EP ${String(e.ep).padStart(2, "0")} · ${escapeHtml(e.title)}</b> <span class="pill">${escapeHtml(e.arc || "")}</span></div>
+          <div class="row">
+            ${r ? `<a href="${escapeAttr(r.short_9x16_url)}" target="_blank"><button class="ok sm" type="button">📱 9:16 Short</button></a>` : ""}
+            ${r && r.movie_16x9_url ? `<a href="${escapeAttr(r.movie_16x9_url)}" target="_blank"><button class="sec sm" type="button">🎬 16:9</button></a>` : ""}
+            <button class="sec sm" type="button" onclick="promptRecheckEp('${ch.active_series_id}', ${e.ep})">✏️ AI Recheck</button>
+            <button class="sm" type="button" onclick="triggerRenderEp('${ch.active_series_id}', ${e.ep})">▶ Render</button>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:5px;">
+          <b>3s Hook:</b> ${escapeHtml(e.shock_hook_3s)}<br>
+          <b>Cliffhanger:</b> ${escapeHtml(e.cliffhanger_cut)}
+        </div>
+      </div>`;
+  }).join("");
+
+  return `
+    <div style="margin-bottom:10px;">
+      <div style="font-size:15px;font-weight:800;">${escapeHtml(bible.title)}</div>
+      <div class="muted" style="margin-top:4px;">${escapeHtml(bible.logline)}</div>
+    </div>
+    <details style="margin-bottom:10px;">
+      <summary style="cursor:pointer;font-weight:700;font-size:13px;">🧬 Frozen Character Visual DNA & World Rules</summary>
+      <div style="margin-top:8px;">
+        <div class="ep-item"><b>World Rules:</b> <span class="muted">${escapeHtml(bible.world_rules)}</span></div>
+        ${charsHtml}
+      </div>
+    </details>
+    <details open>
+      <summary style="cursor:pointer;font-weight:700;font-size:13px;">🎞️ All 30 Episodes (Review / Recheck / Download)</summary>
+      <div style="margin-top:8px;max-height:420px;overflow-y:auto;">${epsHtml}</div>
+    </details>`;
+}
+
+function intVal(x) { return parseInt(x, 10) || 0; }
+
+/* ================= CHANNEL ACTIONS ================= */
+async function saveChannelConfig(cid) {
+  const ch = getSelectedChannel();
+  if (!ch) return;
+  ch.name = document.getElementById("ch_name").value.trim() || ch.name;
+  ch.schedule_time_ist = document.getElementById("ch_time").value || "18:00";
+  ch.category = document.getElementById("ch_cat").value;
+  ch.flavor = document.getElementById("ch_flv").value;
+  try {
+    const res = await ghPutJsonFile("data/channels.json", STATE.channelsDoc, STATE.channelsSha, `Update ${cid} config & schedule (${ch.schedule_time_ist} IST)`);
+    STATE.channelsSha = res.content.sha;
+    renderChannelGrid();
+    renderChannelWorkspace();
+    toast(`✅ Saved ${ch.name} · Schedule ${ch.schedule_time_ist} IST!`);
+  } catch (e) {
+    toast("❌ Save failed: " + e.message, 4000);
+  }
+}
+
+async function triggerPlanSeason(cid, mode = "deep", overrides = {}) {
+  const ch = getSelectedChannel();
+  const cat = overrides.category || document.getElementById("ch_cat")?.value || ch.category;
+  const flv = overrides.flavor || document.getElementById("ch_flv")?.value || ch.flavor;
+  const premise = overrides.premise !== undefined ? overrides.premise : (document.getElementById("ch_premise")?.value || "");
+  const killReason = overrides.kill_reason || "";
+  await dispatchWorkflow("plan_season.yml", {
+    channel_id: cid,
+    category: cat,
+    flavor: flv,
+    mode: mode,
+    premise: premise,
+    kill_reason: killReason
+  });
+}
+
+async function triggerChannelControl(cid, action, extra = {}) {
+  const ch = getSelectedChannel();
+  await dispatchWorkflow("channel_control.yml", {
+    channel_id: cid,
+    action: action,
+    reason: extra.reason || "",
+    from_ep: String(extra.from_ep || 1),
+    schedule_time_ist: extra.schedule_time_ist || document.getElementById("ch_time")?.value || ch.schedule_time_ist || "18:00",
+    autopilot_enabled: extra.autopilot_enabled !== undefined ? String(extra.autopilot_enabled) : ""
+  });
+}
+
+async function triggerRenderNext(seasonId) {
+  await dispatchWorkflow("render_episode.yml", { season_id: seasonId, ep: "0" });
+}
+async function triggerRenderEp(seasonId, ep) {
+  await dispatchWorkflow("render_episode.yml", { season_id: seasonId, ep: String(ep) });
+}
+async function triggerCompileMovie(seasonId) {
+  await dispatchWorkflow("compile_movie.yml", { season_id: seasonId });
+}
+
+async function promptRecheckEp(seasonId, ep) {
+  const fb = prompt(`EP ${ep} me kya change / better karna hai?`);
+  if (fb === null) return;
+  await dispatchWorkflow("recheck_episode.yml", { season_id: seasonId, ep: String(ep), feedback: fb || "Make the hook and cliffhanger sharper." });
+}
+
+async function promptPivot(cid, nextEp) {
+  const fb = prompt(`Mid-Season Pivot (Ep ${nextEp}–30 rewrite hoga). Naya twist ya direction likho:`);
+  if (!fb) return;
+  await triggerChannelControl(cid, "pivot", { from_ep: nextEp, reason: fb });
+}
+
+async function promptKillAndNew(cid, renderedCount) {
+  if (renderedCount < 5) {
+    const ok = confirm(`⚠️ Abhi sirf ${renderedCount} episodes hue hain (Shorts algorithm ko 5–6 eps lagte hain). Phir bhi band karke naya season plan karna hai?`);
+    if (!ok) return;
+  }
+  const reason = prompt("Is season ko kyun band kar rahe ho? (AI ye lesson yaad rakhega):") || "Low retention / pivoting to stronger hook.";
+  const premise = prompt("Naye season ka koi custom idea? (Blank chhod sakte ho):") || "";
+  await triggerPlanSeason(cid, "deep", { kill_reason: reason, premise });
+}
+
+/* ================= PER-CHANNEL AI SHOWRUNNER CHAT ================= */
+function getChatHistory(cid) {
+  try { return JSON.parse(localStorage.getItem(`kuro_chat_${cid}`) || "[]"); } catch (e) { return []; }
+}
+function saveChatHistory(cid, arr) {
+  localStorage.setItem(`kuro_chat_${cid}`, JSON.stringify(arr.slice(-30)));
+}
+function clearChannelChat(cid) {
+  localStorage.removeItem(`kuro_chat_${cid}`);
+  renderChatMessages(cid);
+}
+
+function parseActionCard(text) {
+  const m = text.match(/<<<ACTION_CARD([\s\S]*?)ACTION_CARD>>>/);
+  if (!m) return { clean: text, card: null };
+  const clean = text.replace(m[0], "").trim();
+  try {
+    return { clean, card: JSON.parse(m[1].trim()) };
+  } catch (e) {
+    return { clean: text, card: null };
+  }
+}
+
+function renderChatMessages(cid) {
+  const box = document.getElementById("chatBox");
+  if (!box) return;
+  const hist = getChatHistory(cid);
+  if (!hist.length) {
+    box.innerHTML = `<div class="msg ai">Namaste! Main is channel ka AI Showrunner hoon. Story idea, views analysis, mid-season pivot, ya kill & new season — kuch bhi discuss karo. Jab final ho jaaye, main Approval Card bhej doonga — confirm dabate hi execute ho jaayega!</div>`;
+    return;
+  }
+  box.innerHTML = hist.map((m, idx) => {
+    if (m.role === "user") {
+      return `<div class="msg user">${escapeHtml(m.text)}</div>`;
+    }
+    const { clean, card } = parseActionCard(m.text);
+    let cardHtml = "";
+    if (card) {
+      const executed = m.executed ? `<span class="pill ok">✅ EXECUTED</span>` : `
+        <div class="row">
+          <button class="ok sm" onclick="executeApprovalCard('${cid}', ${idx})">✅ Approve & Execute</button>
+          <button class="sec sm" onclick="rejectApprovalCard('${cid}', ${idx})">✏️ Discuss More</button>
+        </div>`;
+      cardHtml = `
+        <div class="approval-card">
+          <div class="ac-title">⚡ APPROVAL REQUIRED · ${escapeHtml(card.action || "ACTION")}</div>
+          <div class="ac-body">${escapeHtml(card.summary || JSON.stringify(card.params || {}))}</div>
+          ${executed}
+        </div>`;
+    }
+    return `<div class="msg ai">${escapeHtml(clean)}${cardHtml}</div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendQuickChat(text) {
+  const inp = document.getElementById("chatInput");
+  if (!inp) return;
+  inp.value = text;
+  sendChannelChat();
+}
+
+async function callBrowserLLM(systemPrompt, messages) {
+  const s = getSettings();
+  const gemKeys = (s.pools && s.pools.GEMINI_API_KEYS) || [];
+  const groqKeys = (s.pools && s.pools.GROQ_API_KEYS) || [];
+
+  for (const key of gemKeys) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const contents = messages.map(m => ({
+        role: m.role === "user" ? "user" : "model",
+        parts: [{ text: m.text }]
+      }));
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.65, maxOutputTokens: 1024 }
+        })
+      });
+      if (!res.ok) continue;
+      const d = await res.json();
+      const out = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (out) return out;
+    } catch (e) {}
+  }
+
+  for (const key of groqKeys) {
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile",
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...messages.map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }))
+          ],
+          temperature: 0.65
+        })
+      });
+      if (!res.ok) continue;
+      const d = await res.json();
+      const out = d?.choices?.[0]?.message?.content;
+      if (out) return out;
+    } catch (e) {}
+  }
+  throw new Error("Settings me kam se kam 1 Gemini ya Groq API key add karo!");
+}
+
+async function sendChannelChat() {
+  const ch = getSelectedChannel();
+  const inp = document.getElementById("chatInput");
+  const btn = document.getElementById("chatSendBtn");
+  const text = (inp.value || "").trim();
+  if (!text || !ch) return;
+
+  const hist = getChatHistory(ch.id);
+  hist.push({ role: "user", text });
+  saveChatHistory(ch.id, hist);
+  inp.value = "";
+  renderChatMessages(ch.id);
+
+  btn.disabled = true;
+  btn.textContent = "...";
+  try {
+    const eps = getRenderedEps(ch.active_series_id);
+    const bible = ch.active_series_id ? STATE.bibles[ch.active_series_id] : null;
+    const sysPrompt = `You are the AI Anime Showrunner for ${ch.name} (${ch.id}). Speak natural crisp Hinglish like a sharp creative partner.
+Current Channel Context:
+- Category: ${ch.category} | Flavor: ${ch.flavor}
+- Status: ${ch.status} | Autopilot: ${ch.autopilot_enabled} | Daily Schedule: ${ch.schedule_time_ist} IST
+- Active Season: ${ch.active_series_title || "None"} (${eps.length}/30 episodes rendered, bible_approved=${ch.bible_approved})
+- Logline: ${bible?.logline || "None"}
+- Archived Past Seasons: ${JSON.stringify((ch.archived_series || []).slice(-3))}
+
+RULES:
+1. If user asks to kill a season when rendered episodes < 5, gently warn that YouTube Shorts algorithm needs 5-6 episodes to find audience, BUT still offer the approval card if they insist.
+2. Whenever the user is ready to execute an action (plan new season, kill & replan, pivot remaining episodes, finalize & activate autopilot, render an episode, change schedule, or pause/archive), append ONE structured approval card at the very end in this EXACT format:
+<<<ACTION_CARD
+{"action":"DEEP_PLAN_SEASON|KILL_AND_REPLAN|PIVOT_EPISODES|APPROVE_AND_ACTIVATE|RENDER_EPISODE|SET_SCHEDULE|PAUSE_CHANNEL|ARCHIVE_SEASON","summary":"Clear 1-2 line Hinglish summary of what will execute","params":{"category":"${ch.category}","flavor":"${ch.flavor}","premise":"","reason":"","from_ep":${eps.length + 1},"ep":${eps.length + 1},"schedule_time_ist":"${ch.schedule_time_ist}"}}
+ACTION_CARD>>>
+Only include ACTION_CARD when proposing an executable action.`;
+
+    const reply = await callBrowserLLM(sysPrompt, hist.slice(-12));
+    hist.push({ role: "ai", text: reply });
+    saveChatHistory(ch.id, hist);
+    renderChatMessages(ch.id);
+  } catch (e) {
+    toast("❌ AI Chat Error: " + e.message, 4500);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send ➤";
+  }
+}
+
+async function executeApprovalCard(cid, msgIdx) {
+  const ch = getSelectedChannel();
+  const hist = getChatHistory(cid);
+  const msg = hist[msgIdx];
+  if (!msg) return;
+  const { card } = parseActionCard(msg.text);
+  if (!card) return;
+  const p = card.params || {};
+  try {
+    if (card.action === "DEEP_PLAN_SEASON") {
+      await triggerPlanSeason(cid, "deep", { category: p.category, flavor: p.flavor, premise: p.premise || "" });
+    } else if (card.action === "KILL_AND_REPLAN") {
+      await triggerPlanSeason(cid, "deep", { category: p.category || ch.category, flavor: p.flavor || ch.flavor, premise: p.premise || "", kill_reason: p.reason || "Killed via AI Showrunner Chat" });
+    } else if (card.action === "PIVOT_EPISODES") {
+      await triggerChannelControl(cid, "pivot", { from_ep: p.from_ep || 1, reason: p.reason || card.summary });
+    } else if (card.action === "APPROVE_AND_ACTIVATE") {
+      await triggerChannelControl(cid, "approve_and_activate", { schedule_time_ist: p.schedule_time_ist || ch.schedule_time_ist });
+    } else if (card.action === "RENDER_EPISODE") {
+      if (!ch.active_series_id) throw new Error("No active season to render!");
+      await triggerRenderEp(ch.active_series_id, p.ep || 0);
+    } else if (card.action === "SET_SCHEDULE") {
+      await triggerChannelControl(cid, "update_schedule", { schedule_time_ist: p.schedule_time_ist || ch.schedule_time_ist, autopilot_enabled: true });
+    } else if (card.action === "PAUSE_CHANNEL") {
+      await triggerChannelControl(cid, "pause");
+    } else if (card.action === "ARCHIVE_SEASON") {
+      await triggerChannelControl(cid, "archive", { reason: p.reason || "Archived via AI Chat" });
+    } else {
+      throw new Error("Unknown action: " + card.action);
+    }
+    hist[msgIdx].executed = true;
+    saveChatHistory(cid, hist);
+    renderChatMessages(cid);
+  } catch (e) {
+    toast("❌ Execution Failed: " + e.message, 4500);
+  }
+}
+
+function rejectApprovalCard(cid, msgIdx) {
+  const inp = document.getElementById("chatInput");
+  if (inp) {
+    inp.value = "Isme thoda change karna hai: ";
+    inp.focus();
+  }
+}
+
+/* ================= CLOCK & BOOT ================= */
+function updateISTClock() {
+  const now = new Date();
+  const ist = new Date(now.getTime() + (now.getTimezoneOffset() + 330) * 60000);
+  const hh = String(ist.getHours()).padStart(2, "0");
+  const mm = String(ist.getMinutes()).padStart(2, "0");
+  const el = document.getElementById("istClock");
+  if (el) el.textContent = `IST ${hh}:${mm}`;
+  if (STATE.activeRun && STATE.activeRun.status !== "completed") {
+    renderTracker();
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  renderSettingsUI();
+  refreshAll(false);
+  updateISTClock();
+  STATE.timerInterval = setInterval(updateISTClock, 1000);
+  STATE.pollInterval = setInterval(pollActiveRuns, 10000);
+});
+</script>
+</body>
+</html>

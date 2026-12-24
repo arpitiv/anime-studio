@@ -1,0 +1,89 @@
+{
+  "version": "2.1",
+  "channels": [
+    {
+      "id": "ch1",
+      "name": "Channel 1 · Underdog Action",
+      "category": "underdog_action",
+      "flavor": "savage_fast",
+      "status": "idle",
+      "active_series_id": "",
+      "active_series_title": "",
+      "bible_approved": false,
+      "autopilot_enabled": false,
+      "schedule_time_ist": "08:00",
+      "last_auto_render_date_ist": "",
+      "archived_series": []
+    },
+    {
+      "id": "ch2",
+      "name": "Channel 2 · Action Romance",
+      "category": "action_romance",
+      "flavor": "dark_gritty",
+      "status": "idle",
+      "active_series_id": "",
+      "active_series_title": "",
+      "bible_approved": false,
+      "autopilot_enabled": false,
+      "schedule_time_ist": "11:00",
+      "last_auto_render_date_ist": "",
+      "archived_series": []
+    },
+    {
+      "id": "ch3",
+      "name": "Channel 3 · Revenge Regression",
+      "category": "revenge_regression",
+      "flavor": "savage_fast",
+      "status": "idle",
+      "active_series_id": "",
+      "active_series_title": "",
+      "bible_approved": false,
+      "autopilot_enabled": false,
+      "schedule_time_ist": "14:00",
+      "last_auto_render_date_ist": "",
+      "archived_series": []
+    },
+    {
+      "id": "ch4",
+      "name": "Channel 4 · Mind-Game Thriller",
+      "category": "mind_game",
+      "flavor": "dark_gritty",
+      "status": "idle",
+      "active_series_id": "",
+      "active_series_title": "",
+      "bible_approved": false,
+      "autopilot_enabled": false,
+      "schedule_time_ist": "17:00",
+      "last_auto_render_date_ist": "",
+      "archived_series": []
+    },
+    {
+      "id": "ch5",
+      "name": "Channel 5 · Mythic Cyberpunk",
+      "category": "mythic_cyberpunk",
+      "flavor": "savage_fast",
+      "status": "idle",
+      "active_series_id": "",
+      "active_series_title": "",
+      "bible_approved": false,
+      "autopilot_enabled": false,
+      "schedule_time_ist": "19:30",
+      "last_auto_render_date_ist": "",
+      "archived_series": []
+    },
+    {
+      "id": "ch6",
+      "name": "Channel 6 · Emotional Romance",
+      "category": "emotional_romance",
+      "flavor": "emotional_deep",
+      "status": "idle",
+      "active_series_id": "",
+      "active_series_title": "",
+      "bible_approved": false,
+      "autopilot_enabled": false,
+      "schedule_time_ist": "21:00",
+      "last_auto_render_date_ist": "",
+      "archived_series": []
+    }
+  ]
+}

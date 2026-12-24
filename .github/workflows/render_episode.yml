@@ -1,0 +1,53 @@
+name: Render Episode (9x16 Short + 16x9 Movie Cut)
+
+on:
+  workflow_dispatch:
+    inputs:
+      season_id:
+        description: "Season ID"
+        required: true
+      ep:
+        description: "Episode Number (0 = auto next)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+jobs:
+  render-episode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install System & Python Dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q -r requirements.txt
+      - name: Render 9:16 Short + 16:9 Clean Cut -> GitHub Releases -> Telegram
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          HF_TOKENS: ${{ secrets.HF_TOKENS }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          PAID_IMAGE_API_KEY: ${{ secrets.PAID_IMAGE_API_KEY }}
+          XAI_API_KEYS: ${{ secrets.XAI_API_KEYS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 scripts/run_render_episode.py \
+            --season-id "${{ github.event.inputs.season_id }}" \
+            --ep "${{ github.event.inputs.ep }}"
+      - name: Commit Updated Catalog & Storyboard
+        run: |
+          git config user.name "Anime Studio Bot"
+          git config user.email "bot@kuro-studio.local"
+          git add data/
+          git diff --cached --quiet || git commit -m "Rendered ${{ github.event.inputs.season_id }} EP ${{ github.event.inputs.ep }}"
+          git pull --rebase && git push

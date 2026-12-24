@@ -1,0 +1,73 @@
+name: Plan 30-Episode Season (Deep Writers Room)
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel_id:
+        description: "Channel ID (ch1..ch6)"
+        required: false
+        default: "ch1"
+      category:
+        description: "Category key"
+        required: true
+        default: "action_romance"
+      flavor:
+        description: "Flavor key"
+        required: true
+        default: "savage_fast"
+      mode:
+        description: "Planning mode (deep or fast)"
+        required: false
+        default: "deep"
+      premise:
+        description: "Optional custom premise or AI chat direction"
+        required: false
+        default: ""
+      kill_reason:
+        description: "Optional reason if replacing an existing season"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  plan_season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run 5-Pass Deep Writers Room & Critic Audit
+        env:
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          XAI_API_KEYS: ${{ secrets.XAI_API_KEYS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 scripts/run_plan_season.py \
+            --channel-id "${{ github.event.inputs.channel_id }}" \
+            --category "${{ github.event.inputs.category }}" \
+            --flavor "${{ github.event.inputs.flavor }}" \
+            --mode "${{ github.event.inputs.mode }}" \
+            --premise "${{ github.event.inputs.premise }}" \
+            --kill-reason "${{ github.event.inputs.kill_reason }}"
+
+      - name: Commit Season Bible & Channel Binding
+        run: |
+          git config user.name "Anime Studio Bot"
+          git config user.email "anime-studio-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Plan 30-Ep Season (${{ github.event.inputs.channel_id }} · ${{ github.event.inputs.mode }})"
+          git pull --rebase origin main || true
+          git push origin main

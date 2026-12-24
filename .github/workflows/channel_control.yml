@@ -1,0 +1,73 @@
+name: Channel Control (Archive / Pivot / Finalize Autopilot)
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel_id:
+        description: "Channel ID (ch1..ch6)"
+        required: true
+        default: "ch1"
+      action:
+        description: "archive | pivot | approve_and_activate | pause | resume | update_schedule"
+        required: true
+        default: "approve_and_activate"
+      reason:
+        description: "Feedback or archive reason"
+        required: false
+        default: ""
+      from_ep:
+        description: "Starting episode for mid-season pivot"
+        required: false
+        default: "1"
+      schedule_time_ist:
+        description: "Daily auto-render time in IST (HH:MM)"
+        required: false
+        default: ""
+      autopilot_enabled:
+        description: "true or false"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  channel_control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Execute Channel Control Action
+        env:
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          XAI_API_KEYS: ${{ secrets.XAI_API_KEYS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 scripts/run_channel_control.py \
+            --channel-id "${{ github.event.inputs.channel_id }}" \
+            --action "${{ github.event.inputs.action }}" \
+            --reason "${{ github.event.inputs.reason }}" \
+            --from-ep "${{ github.event.inputs.from_ep }}" \
+            --schedule-time-ist "${{ github.event.inputs.schedule_time_ist }}" \
+            --autopilot-enabled "${{ github.event.inputs.autopilot_enabled }}"
+
+      - name: Commit Channel & Bible Updates
+        run: |
+          git config user.name "Anime Studio Bot"
+          git config user.email "anime-studio-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Channel Control: ${{ github.event.inputs.channel_id }} -> ${{ github.event.inputs.action }}"
+          git pull --rebase origin main || true
+          git push origin main
