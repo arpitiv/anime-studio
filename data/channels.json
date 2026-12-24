@@ -1,9 +1,9 @@
 {
-  "version": "2.1",
+  "version": "2.2",
   "channels": [
     {
       "id": "ch1",
-      "name": "Channel 1 · Underdog Action",
+      "name": "Underdog Action",
       "category": "underdog_action",
       "flavor": "savage_fast",
       "status": "idle",
@@ -17,7 +17,7 @@
     },
     {
       "id": "ch2",
-      "name": "Channel 2 · Action Romance",
+      "name": "Action Romance",
       "category": "action_romance",
       "flavor": "dark_gritty",
       "status": "idle",
@@ -31,7 +31,7 @@
     },
     {
       "id": "ch3",
-      "name": "Channel 3 · Revenge Regression",
+      "name": "Revenge Regression",
       "category": "revenge_regression",
       "flavor": "savage_fast",
       "status": "idle",
@@ -45,7 +45,7 @@
     },
     {
       "id": "ch4",
-      "name": "Channel 4 · Mind-Game Thriller",
+      "name": "Mind-Game Thriller",
       "category": "mind_game",
       "flavor": "dark_gritty",
       "status": "idle",
@@ -59,7 +59,7 @@
     },
     {
       "id": "ch5",
-      "name": "Channel 5 · Mythic Cyberpunk",
+      "name": "Mythic Cyberpunk",
       "category": "mythic_cyberpunk",
       "flavor": "savage_fast",
       "status": "idle",
@@ -73,7 +73,7 @@
     },
     {
       "id": "ch6",
-      "name": "Channel 6 · Emotional Romance",
+      "name": "Emotional Romance",
       "category": "emotional_romance",
       "flavor": "emotional_deep",
       "status": "idle",

@@ -2,301 +2,523 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Anime Studio v2.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Anime Studio</title>
 <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#090a0f" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<meta name="theme-color" content="#07080C" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.15/dist/browsers/sodium.min.js"></script>
 <style>
   :root {
-    --bg: #090a0f;
-    --card: #12141e;
-    --card2: #181b28;
-    --border: #262a3d;
-    --text: #f3f5fa;
-    --muted: #98a0b8;
-    --accent: #7c5cff;
-    --accent2: #00d4ff;
-    --ok: #10b981;
-    --warn: #f59e0b;
-    --danger: #ef4444;
-    --radius: 14px;
+    --bg: #07080C;
+    --surface: #10121A;
+    --surface2: #171A24;
+    --surface3: #1E2230;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.15);
+    --text: #F4F6FC;
+    --muted: #8E95AA;
+    --dim: #5E6478;
+    --accent: #8B72FF;
+    --accent-soft: rgba(139, 114, 255, 0.14);
+    --ok: #22C55E;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --warn: #F59E0B;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --danger: #EF4444;
+    --danger-soft: rgba(239, 68, 68, 0.14);
+    --radius: 16px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text); padding-bottom: 86px;
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
   }
-  header {
-    position: sticky; top: 0; z-index: 40;
-    background: rgba(9,10,15,0.92); backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border); padding: 12px 16px;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .brand { font-weight: 800; font-size: 16px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 8px; }
-  .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 700; border: 1px solid var(--border); background: var(--card2); color: var(--muted); }
-  .pill.ok { color: #34d399; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.12); }
-  .pill.warn { color: #fbbf24; border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.12); }
-  .pill.danger { color: #f87171; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.12); }
-  .pill.accent { color: #a78bfa; border-color: rgba(124,92,255,0.45); background: rgba(124,92,255,0.14); }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 14px; }
+  body { padding-bottom: calc(84px + var(--safe-b)); }
+  body.drawer-open { overflow: hidden; }
+  a { color: inherit; text-decoration: none; }
 
-  /* Live Timer Tracker */
+  /* TOP APP BAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 40; height: 58px;
+    background: rgba(7, 8, 12, 0.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+    padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo-mark {
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+    background: linear-gradient(145deg, #1A1D2B, #0D0F16);
+    border: 1px solid var(--line-strong);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .app-title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .status-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--line);
+    padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(34, 197, 94, 0.6); }
+  .dot.warn { background: var(--warn); }
+  .dot.danger { background: var(--danger); }
+  .dot.accent { background: var(--accent); box-shadow: 0 0 8px rgba(139, 114, 255, 0.7); }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--text); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 14px 16px; }
+
+  /* LIVE EXECUTION STOPWATCH BANNER */
   .tracker {
-    background: linear-gradient(135deg, rgba(124,92,255,0.16), rgba(0,212,255,0.08));
-    border: 1px solid rgba(124,92,255,0.5); border-radius: var(--radius);
-    padding: 12px 14px; margin-bottom: 14px; display: none;
+    display: none; margin-bottom: 14px; padding: 14px; border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(139, 114, 255, 0.14), rgba(16, 18, 26, 0.95));
+    border: 1px solid rgba(139, 114, 255, 0.35);
   }
   .tracker.active { display: block; }
-  .tracker-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .timer-digits {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 22px; font-weight: 800; color: #00e5ff; letter-spacing: 1px;
+  .tracker-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tracker-title { font-size: 13.5px; font-weight: 700; }
+  .tracker-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .stopwatch {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 20px; font-weight: 700; color: #FFFFFF; letter-spacing: 0.5px;
   }
-  .progress-bar { height: 7px; border-radius: 999px; background: #1e2235; overflow: hidden; margin: 10px 0 6px; }
-  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 15%; transition: width 0.5s ease; }
-  .stages { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--muted); }
-  .stage-chip { padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); }
-  .stage-chip.done { color: #34d399; border-color: rgba(16,185,129,0.4); }
-  .stage-chip.now { color: #fff; border-color: var(--accent2); background: rgba(0,212,255,0.15); font-weight: 700; }
+  .pbar { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 10px 0 8px; }
+  .pbar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8B72FF, #38BDF8); transition: width 0.5s ease; }
+  .stage-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .stage-pill { font-size: 10.5px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.04); color: var(--muted); border: 1px solid var(--line); }
+  .stage-pill.done { color: var(--ok); border-color: rgba(34,197,94,0.35); }
+  .stage-pill.now { color: #fff; background: rgba(139,114,255,0.22); border-color: rgba(139,114,255,0.55); font-weight: 600; }
 
-  /* Grid & Cards */
-  .grid-6 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  /* INSTALL APP BANNER */
+  .install-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 14px;
+  }
+  .install-banner.hidden { display: none; }
+
+  /* HOME 6-CHANNEL GRID */
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.3px; text-transform: uppercase; }
+  .ist-pill { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--muted); }
+  .ch-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
   .ch-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 11px; cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; cursor: pointer; transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 124px;
   }
-  .ch-card:hover { border-color: #464e70; }
-  .ch-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: #161829; }
-  .ch-name { font-weight: 700; font-size: 13px; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ch-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; margin-top: 6px; }
+  .ch-card:active { transform: scale(0.975); background: var(--surface2); }
+  .ch-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .ch-num {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 700;
+    color: var(--muted); background: var(--surface2); border: 1px solid var(--line);
+    padding: 2px 7px; border-radius: 6px;
+  }
+  .ch-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.25; margin-bottom: 3px; }
+  .ch-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-foot { margin-top: 10px; }
+  .ch-bar { height: 3px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; margin-bottom: 7px; }
+  .ch-bar > div { height: 100%; background: var(--accent); border-radius: 999px; }
+  .ch-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
 
+  /* SEGMENTED TABS INSIDE CHANNEL VIEW */
+  .seg-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 4px; margin-bottom: 14px;
+  }
+  .seg-btn {
+    border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600;
+    padding: 8px 6px; border-radius: 9px; cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  .seg-btn.active { background: var(--surface3); color: var(--text); }
+
+  /* CARDS & BUTTONS */
   .card {
-    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px; margin-bottom: 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 12px;
   }
-  .card h3 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  @media (max-width: 640px) { .col2 { grid-template-columns: 1fr; } }
+  .hero-title { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; margin: 4px 0 6px; }
+  .muted { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+    padding: 3px 9px; border-radius: 999px; background: var(--surface2); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.ok { color: var(--ok); background: var(--ok-soft); border-color: rgba(34,197,94,0.28); }
+  .badge.warn { color: var(--warn); background: var(--warn-soft); border-color: rgba(245,158,11,0.28); }
+  .badge.accent { color: #B6A6FF; background: var(--accent-soft); border-color: rgba(139,114,255,0.3); }
+  .badge.danger { color: #FCA5A5; background: var(--danger-soft); border-color: rgba(239,68,68,0.3); }
 
-  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .btn {
+    border: 0; border-radius: 12px; padding: 11px 15px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: #F4F6FC; color: #07080C; transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.full { width: 100%; }
+  .btn.accent { background: var(--accent); color: #fff; }
+  .btn.ok { background: var(--ok); color: #04130A; }
+  .btn.sec { background: var(--surface2); color: var(--text); border: 1px solid var(--line); }
+  .btn.danger { background: var(--danger-soft); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.3); }
+  .btn.sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+
+  .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+
+  /* FULL-HEIGHT AI SHOWRUNNER CHAT */
+  .chat-shell {
+    display: flex; flex-direction: column; height: calc(100dvh - 235px); min-height: 360px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  }
+  .chat-head {
+    padding: 11px 14px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .chat-msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .bubble { max-width: 86%; padding: 10px 13px; border-radius: 15px; font-size: 13.5px; line-height: 1.48; white-space: pre-wrap; }
+  .bubble.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.ai { align-self: flex-start; background: var(--surface2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .approval-card {
+    margin-top: 10px; padding: 11px 12px; border-radius: 12px;
+    background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.32);
+  }
+  .approval-title { font-size: 11px; font-weight: 700; color: var(--ok); letter-spacing: 0.4px; margin-bottom: 4px; }
+  .approval-body { font-size: 12.5px; color: var(--text); margin-bottom: 10px; }
+  .chat-chips {
+    display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 4px;
+    border-top: 1px solid var(--line); scrollbar-width: none;
+  }
+  .chat-chips::-webkit-scrollbar { display: none; }
+  .qchip {
+    flex-shrink: 0; font-size: 11.5px; padding: 6px 11px; border-radius: 999px;
+    background: var(--surface2); border: 1px solid var(--line); color: var(--muted); cursor: pointer;
+  }
+  .chat-input-bar { display: flex; gap: 8px; padding: 10px 12px; background: var(--surface); }
+
+  /* SETTINGS GROUPED LIST */
+  .settings-group {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    overflow: hidden; margin-bottom: 14px;
+  }
+  .set-row {
+    width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--line);
+    padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    color: var(--text); cursor: pointer; text-align: left;
+  }
+  .set-row:last-child { border-bottom: 0; }
+  .set-row:active { background: var(--surface2); }
+  .set-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .set-ico {
+    width: 34px; height: 34px; border-radius: 10px; background: var(--surface2);
+    border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+    color: var(--text); flex-shrink: 0;
+  }
+  .set-title { font-size: 14px; font-weight: 600; }
+  .set-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .set-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; color: var(--dim); }
+
+  /* EPISODE ROWS */
+  .ep-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
+    padding: 12px 14px; margin-bottom: 8px;
+  }
+  .ep-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+  /* FORM CONTROLS */
+  label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 12px 0 5px; }
+  label:first-child { margin-top: 0; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 6px; }
+  .label-row label { margin: 0; }
+  .ext-link {
+    font-size: 11.5px; font-weight: 600; color: #B6A6FF;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
   input, select, textarea {
-    width: 100%; background: var(--card2); border: 1px solid var(--border);
-    color: var(--text); border-radius: 10px; padding: 9px 11px; font-size: 13px; font-family: inherit;
+    width: 100%; background: var(--surface2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 11px; padding: 11px 12px; font-size: 13.5px; font-family: inherit;
   }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
-  button {
-    border: 0; border-radius: 10px; padding: 9px 13px; font-weight: 700; font-size: 12.5px;
-    cursor: pointer; color: #fff; background: var(--accent); display: inline-flex; align-items: center; gap: 6px;
-  }
-  button.sec { background: var(--card2); border: 1px solid var(--border); color: var(--text); }
-  button.ok { background: var(--ok); color: #04130c; }
-  button.warn { background: var(--warn); color: #191002; }
-  button.danger { background: var(--danger); }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.sm { padding: 6px 10px; font-size: 11.5px; }
+  textarea { resize: vertical; min-height: 78px; }
+  .key-row { display: flex; gap: 6px; margin-bottom: 7px; }
+  .key-row input { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 
-  /* AI Showrunner Chat */
-  .chat-box {
-    background: #0d0f17; border: 1px solid var(--border); border-radius: 12px;
-    height: 330px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  /* ROCK-SOLID SINGLE-CONTROLLER BOTTOM SHEET DRAWER */
+  .drawer-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    display: flex; align-items: flex-end; justify-content: center;
   }
-  .msg { max-width: 88%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
-  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 3px; }
-  .msg.ai { align-self: flex-start; background: var(--card2); border: 1px solid var(--border); border-bottom-left-radius: 3px; }
-  .approval-card {
-    margin-top: 8px; background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.45);
-    border-radius: 11px; padding: 10px 12px;
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer-sheet {
+    width: 100%; max-width: 560px; max-height: 86dvh;
+    background: #11131C; border: 1px solid var(--line-strong); border-bottom: 0;
+    border-radius: 22px 22px 0 0; overflow: hidden; display: flex; flex-direction: column;
+    transform: translateY(100%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    padding-bottom: var(--safe-b);
   }
-  .approval-card .ac-title { font-weight: 800; font-size: 12.5px; color: #34d399; margin-bottom: 4px; }
-  .approval-card .ac-body { font-size: 12px; color: var(--text); margin-bottom: 8px; }
-  .quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
-  .qchip {
-    font-size: 11px; padding: 5px 9px; border-radius: 999px; background: var(--card2);
-    border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  .drawer-backdrop.open .drawer-sheet { transform: translateY(0); }
+  .drawer-handle { width: 38px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.2); margin: 10px auto 4px; }
+  .drawer-head {
+    padding: 8px 18px 12px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
   }
-  .qchip:hover { color: #fff; border-color: var(--accent); }
+  .drawer-title { font-size: 15.5px; font-weight: 700; }
+  .drawer-body { padding: 16px 18px 22px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 
-  /* Episode List */
-  .ep-item {
-    background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px;
-  }
-  .ep-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-  /* Settings Key Pools */
-  .key-row { display: flex; gap: 6px; margin-bottom: 6px; }
-  .key-row input { flex: 1; font-family: ui-monospace, monospace; font-size: 12px; }
-
-  /* Bottom Nav */
-  nav.bottom {
+  /* BOTTOM TAB BAR */
+  .tabbar {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
-    background: rgba(12,14,22,0.96); backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 12px;
+    background: rgba(10, 11, 17, 0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--line);
+    display: flex; justify-content: space-around;
+    padding: 8px 12px calc(10px + var(--safe-b));
   }
-  nav.bottom button {
-    background: transparent; color: var(--muted); flex-direction: column; gap: 3px; font-size: 11px; padding: 4px 16px;
+  .tab-item {
+    border: 0; background: transparent; color: var(--dim); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; padding: 4px 24px;
   }
-  nav.bottom button.active { color: var(--accent2); }
+  .tab-item.active { color: var(--text); }
+
+  /* TOAST */
   .toast {
-    position: fixed; top: 64px; right: 14px; z-index: 90; max-width: 320px;
-    background: #1a1e30; border: 1px solid var(--accent); color: #fff;
-    padding: 10px 14px; border-radius: 11px; font-size: 12.5px; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    z-index: 100; background: #1A1D2B; border: 1px solid var(--line-strong);
+    color: var(--text); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5); max-width: 90vw; text-align: center;
   }
-  .toast.show { display: block; }
-  .muted { color: var(--muted); font-size: 12px; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
   .hidden { display: none !important; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="brand">🎬 ANIME STUDIO <span class="pill accent">v2.1</span></div>
-  <div class="row">
-    <span id="connStatus" class="pill">Not Connected</span>
-    <button class="sec sm" onclick="refreshAll(true)">↻ Sync</button>
+<!-- TOP APP BAR -->
+<header class="topbar">
+  <div class="topbar-left" id="topbarLeft">
+    <div class="logo-mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <rect x="3" y="5" width="3.2" height="14" rx="1.6" fill="#8B72FF"/>
+        <path d="M9.5 5.6L20 12L9.5 18.4V5.6Z" fill="#F4F6FC"/>
+      </svg>
+    </div>
+    <div class="app-title">Anime Studio</div>
+  </div>
+  <div class="topbar-right">
+    <div class="status-chip" id="connChip"><span class="dot" id="connDot"></span><span id="connText">Setup</span></div>
+    <button class="icon-btn" onclick="refreshAll(true)" aria-label="Sync">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+        <path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+        <path d="M21 3v5h-5"/>
+      </svg>
+    </button>
   </div>
 </header>
 
 <div id="toast" class="toast"></div>
 
-<div class="wrap">
-  <!-- LIVE EXECUTION STOPWATCH & STAGE TRACKER -->
+<main class="container">
+  <!-- LIVE STOPWATCH & STAGE TRACKER -->
   <div id="liveTracker" class="tracker">
-    <div class="tracker-top">
-      <div>
-        <div id="trackerTitle" style="font-weight:800;font-size:14px;">🧠 Running Studio Job...</div>
-        <div id="trackerSub" class="muted">Syncing with GitHub Actions...</div>
+    <div class="tracker-row">
+      <div style="min-width:0;">
+        <div class="tracker-title" id="trackerTitle">Studio Job Running</div>
+        <div class="tracker-sub" id="trackerSub">Syncing with GitHub Actions...</div>
       </div>
-      <div style="text-align:right;">
-        <div id="trackerTimer" class="timer-digits">00:00</div>
-        <div id="trackerStatus" class="pill accent">IN PROGRESS</div>
-      </div>
+      <div class="stopwatch" id="trackerTimer">00:00</div>
     </div>
-    <div class="progress-bar"><div id="trackerBar" class="progress-fill"></div></div>
-    <div id="trackerStages" class="stages"></div>
+    <div class="pbar"><div class="pbar-fill" id="trackerBar" style="width:15%"></div></div>
+    <div class="stage-row" id="trackerStages"></div>
   </div>
 
-  <!-- TAB 1: 6 CHANNELS COMMAND CENTER -->
-  <section id="tab-channels">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-      <div style="font-weight:800;font-size:14px;">📺 6 Channel Slots (1 Channel = 1 Active Season)</div>
-      <div class="muted" id="istClock">IST --:--</div>
+  <!-- VIEW 1: HOME (6 CHANNELS GRID) -->
+  <section id="view-home">
+    <div id="installBanner" class="install-banner hidden">
+      <div>
+        <div style="font-size:13.5px;font-weight:700;">Install Anime Studio</div>
+        <div class="muted" style="font-size:11.5px;">Add to Home Screen for full-screen native app</div>
+      </div>
+      <button class="btn sm accent" onclick="triggerInstallApp()">Install</button>
     </div>
-    <div id="channelGrid" class="grid-6"></div>
 
-    <!-- ACTIVE CHANNEL WORKSPACE -->
-    <div id="channelWorkspace"></div>
+    <div class="section-head">
+      <div class="section-title">Channels</div>
+      <div class="ist-pill" id="istClock">IST --:--</div>
+    </div>
+    <div id="channelGrid" class="ch-grid"></div>
+    <div id="homeEmpty" class="hidden"></div>
   </section>
 
-  <!-- TAB 2: SETTINGS (ZERO GITHUB SECRETS PAGE NEEDED) -->
-  <section id="tab-settings" class="hidden">
-    <div class="card">
-      <h3>🔗 GitHub Repo Connection (Stored Only on This Device)</h3>
-      <div class="col2">
-        <div>
-          <label>GitHub Repo (owner/repo)</label>
-          <input id="set_repo" placeholder="e.g. arpitiv/anime-studio" />
-        </div>
-        <div>
-          <label>GitHub Personal Access Token (PAT · repo + workflow)</label>
-          <input id="set_pat" type="password" placeholder="ghp_xxxxxxxxxxxx" />
-        </div>
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <button onclick="saveLocalSettings(); refreshAll(true);">💾 Save & Connect</button>
-      </div>
+  <!-- VIEW 2: DEDICATED FULL-SCREEN CHANNEL WORKSPACE -->
+  <section id="view-channel" class="hidden">
+    <div class="seg-tabs">
+      <button class="seg-btn active" id="seg-overview" onclick="switchChannelSubtab('overview')">Overview</button>
+      <button class="seg-btn" id="seg-chat" onclick="switchChannelSubtab('chat')">AI Chat</button>
+      <button class="seg-btn" id="seg-episodes" onclick="switchChannelSubtab('episodes')">Episodes</button>
     </div>
+    <div id="channelSubView"></div>
+  </section>
 
-    <div class="card">
-      <h3>📨 Direct Telegram Connection (Zero GitHub Needed)</h3>
-      <div class="muted" style="margin-bottom:10px;">
-        BotFather se Bot Token aur Apna Chat ID daalo — har season plan aur daily rendered episode seedha Telegram pe aayega.
-      </div>
-      <div class="col2">
-        <div>
-          <label>TELEGRAM_BOT_TOKEN</label>
-          <input id="set_tg_token" type="password" placeholder="123456789:ABCdef..." />
-        </div>
-        <div>
-          <label>TELEGRAM_CHAT_ID</label>
-          <input id="set_tg_chat" placeholder="e.g. 987654321" />
-        </div>
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <button class="sec" onclick="testTelegram()">📨 Test Telegram Now</button>
-      </div>
+  <!-- VIEW 3: SETTINGS (CLEAN GROUPED DRAWER LIST) -->
+  <section id="view-settings" class="hidden">
+    <div class="section-head">
+      <div class="section-title">Studio Connections</div>
     </div>
+    <div class="settings-group" id="settingsList"></div>
 
-    <div class="card">
-      <h3>🔑 Multi-Key API Pools (+ Add Key Rotation)</h3>
-      <div class="muted" style="margin-bottom:10px;">
-        2–3 alag Gmail se Gemini keys add karo — engine & AI Chat automatically rotate karenge bina rate-limit ruke.
-      </div>
-      <div id="poolContainer"></div>
-      <div class="col2" style="margin-top:10px;">
-        <div>
-          <label>Optional Cloudflare Account ID (CF_ACCOUNT_ID)</label>
-          <input id="set_cf_id" placeholder="Optional backup image engine" />
-        </div>
-        <div>
-          <label>Optional Cloudflare API Token (CF_API_TOKEN)</label>
-          <input id="set_cf_tok" type="password" placeholder="Optional" />
-        </div>
-      </div>
-      <div style="margin-top:10px;">
-        <label>Optional Paid Image Key (PAID_IMAGE_API_KEY — Future 10/10 Upgrade)</label>
-        <input id="set_paid_img" type="password" placeholder="Leave blank for 100% Free ₹0 Flux mode" />
-      </div>
-      <div class="row" style="margin-top:14px;">
-        <button class="ok" onclick="syncAllSecretsToGitHub()">🔐 1-Tap Encrypted Sync to GitHub Secrets</button>
-        <button class="sec" onclick="saveLocalSettings()">💾 Save Local Only</button>
-      </div>
-      <div id="syncLog" class="muted" style="margin-top:8px;"></div>
+    <div class="card" style="padding:14px;">
+      <button class="btn ok full" onclick="syncAllSecretsToGitHub()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Sync All Secrets to GitHub
+      </button>
+      <div id="syncLog" class="muted" style="margin-top:8px;text-align:center;">Encrypted via libsodium · Zero GitHub Secrets page needed</div>
     </div>
   </section>
-</div>
+</main>
 
-<nav class="bottom">
-  <button id="nav-channels" class="active" onclick="switchTab('channels')">📺<span>6 Channels</span></button>
-  <button id="nav-settings" onclick="switchTab('settings')">⚙️<span>Settings & APIs</span></button>
+<!-- BOTTOM NAVIGATION -->
+<nav class="tabbar">
+  <button class="tab-item active" id="tab-home" onclick="goMainTab('home')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Channels</span>
+  </button>
+  <button class="tab-item" id="tab-settings" onclick="goMainTab('settings')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Settings</span>
+  </button>
 </nav>
+
+<!-- SINGLE-CONTROLLER ROCK-SOLID BOTTOM SHEET DRAWER -->
+<div id="drawerBackdrop" class="drawer-backdrop" onclick="if(event.target===this) closeDrawer()">
+  <div class="drawer-sheet" role="dialog" aria-modal="true">
+    <div class="drawer-handle"></div>
+    <div class="drawer-head">
+      <div class="drawer-title" id="drawerTitle">Drawer</div>
+      <button class="icon-btn" onclick="closeDrawer()" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </div>
+</div>
 
 <script>
 const CATEGORIES = {
-  underdog_action: { label: "⚡ Underdog Action", short: "Underdog Action" },
-  action_romance: { label: "❤️‍🔥 Action + Forbidden Romance", short: "Action Romance" },
-  revenge_regression: { label: "⏳ Revenge Regression", short: "Revenge Regression" },
-  mind_game: { label: "🧠 Psycho Mind-Game", short: "Mind-Game" },
-  mythic_cyberpunk: { label: "🔥 Mythic Cyberpunk", short: "Mythic Cyberpunk" },
-  emotional_romance: { label: "💔 Emotional Romance", short: "Emotional Romance" }
+  underdog_action: "Underdog Action",
+  action_romance: "Action Romance",
+  revenge_regression: "Revenge Regression",
+  mind_game: "Mind-Game Thriller",
+  mythic_cyberpunk: "Mythic Cyberpunk",
+  emotional_romance: "Emotional Romance"
 };
 const FLAVORS = {
-  savage_fast: "⚡ Savage & Fast",
-  dark_gritty: "🩸 Dark & Gritty",
-  emotional_deep: "💔 Emotional & Deep"
+  savage_fast: "Savage & Fast",
+  dark_gritty: "Dark & Gritty",
+  emotional_deep: "Emotional & Deep"
 };
-const POOL_DEFS = [
-  { key: "GEMINI_API_KEYS", label: "Gemini API Keys (Story + AI Chat + 2-Speaker TTS)" },
-  { key: "GROQ_API_KEYS", label: "Groq API Keys (Fast Backup LLM + AI Chat)" },
-  { key: "HF_TOKENS", label: "HuggingFace Tokens (Free FLUX.1-schnell Art)" },
-  { key: "XAI_API_KEYS", label: "Optional xAI / Grok Keys" }
-];
 
 let STATE = {
+  mainTab: "home",
+  openChannelId: null,
+  channelSubtab: "overview",
   channelsDoc: null,
   channelsSha: "",
   catalog: { seasons: {} },
   bibles: {},
-  selectedChannelId: "ch1",
   activeRun: null,
-  timerInterval: null,
-  pollInterval: null,
-  lastCompletedRunId: null
+  lastCompletedRunId: null,
+  deferredInstallPrompt: null
 };
 
-function toast(msg, ms = 3200) {
+/* ================= PWA INSTALL & SERVICE WORKER ================= */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  STATE.deferredInstallPrompt = e;
+  updateInstallBanner();
+});
+
+window.addEventListener("appinstalled", () => {
+  STATE.deferredInstallPrompt = null;
+  updateInstallBanner();
+  toast("Anime Studio installed on Home Screen!");
+});
+
+function isStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function updateInstallBanner() {
+  const b = document.getElementById("installBanner");
+  if (!b) return;
+  b.classList.toggle("hidden", isStandalone());
+}
+
+async function triggerInstallApp() {
+  if (STATE.deferredInstallPrompt) {
+    STATE.deferredInstallPrompt.prompt();
+    const res = await STATE.deferredInstallPrompt.userChoice;
+    STATE.deferredInstallPrompt = null;
+    updateInstallBanner();
+    if (res.outcome === "accepted") toast("Installing Anime Studio...");
+    return;
+  }
+  openDrawer("Install Anime Studio App", `
+    <div class="muted" style="margin-bottom:14px;">
+      Native full-screen app icon apne phone ke Home Screen pe lagane ke liye:
+    </div>
+    <div class="ep-card">
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">1. Chrome me Open Karo</div>
+      <div class="muted">Agar upar ✕ dikh raha hai toh upar right <b>⋮ (3 dots)</b> tap karke <b>"Open in Chrome"</b> dabao.</div>
+    </div>
+    <div class="ep-card">
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">2. Add to Home Screen</div>
+      <div class="muted">Chrome ke <b>⋮ (3 dots)</b> menu me <b>"Install app"</b> ya <b>"Add to Home screen"</b> tap karo.</div>
+    </div>
+    <button class="btn full sec" style="margin-top:8px;" onclick="closeDrawer()">Got It</button>
+  `);
+}
+
+/* ================= DRAWER CONTROLLER (ZERO STUCK BUGS) ================= */
+function openDrawer(title, bodyHtml) {
+  document.getElementById("drawerTitle").textContent = title;
+  document.getElementById("drawerBody").innerHTML = bodyHtml;
+  document.getElementById("drawerBackdrop").classList.add("open");
+  document.body.classList.add("drawer-open");
+}
+
+function closeDrawer() {
+  document.getElementById("drawerBackdrop").classList.remove("open");
+  document.body.classList.remove("drawer-open");
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeDrawer();
+});
+
+/* ================= TOAST & SETTINGS STORAGE ================= */
+function toast(msg, ms = 3000) {
   const el = document.getElementById("toast");
   el.textContent = msg;
   el.classList.add("show");
@@ -305,88 +527,103 @@ function toast(msg, ms = 3200) {
 }
 
 function getSettings() {
-  try {
-    return JSON.parse(localStorage.getItem("kuro_v21_settings") || "{}");
-  } catch (e) {
-    return {};
-  }
+  try { return JSON.parse(localStorage.getItem("kuro_v21_settings") || "{}"); } catch (e) { return {}; }
 }
 
-function saveLocalSettings() {
-  const s = getSettings();
-  s.repo = (document.getElementById("set_repo").value || "").trim();
-  s.pat = (document.getElementById("set_pat").value || "").trim();
-  s.tg_token = (document.getElementById("set_tg_token").value || "").trim();
-  s.tg_chat = (document.getElementById("set_tg_chat").value || "").trim();
-  s.cf_id = (document.getElementById("set_cf_id").value || "").trim();
-  s.cf_tok = (document.getElementById("set_cf_tok").value || "").trim();
-  s.paid_img = (document.getElementById("set_paid_img").value || "").trim();
-  s.pools = s.pools || {};
-  POOL_DEFS.forEach(p => {
-    const inputs = document.querySelectorAll(`[data-pool="${p.key}"]`);
-    s.pools[p.key] = Array.from(inputs).map(i => i.value.trim()).filter(Boolean);
-  });
+function putSettings(patch) {
+  const s = { ...getSettings(), ...patch };
   localStorage.setItem("kuro_v21_settings", JSON.stringify(s));
-  toast("✅ Settings saved on device!");
+  renderSettingsList();
   return s;
 }
 
-function renderSettingsUI() {
-  const s = getSettings();
-  document.getElementById("set_repo").value = s.repo || "";
-  document.getElementById("set_pat").value = s.pat || "";
-  document.getElementById("set_tg_token").value = s.tg_token || "";
-  document.getElementById("set_tg_chat").value = s.tg_chat || "";
-  document.getElementById("set_cf_id").value = s.cf_id || "";
-  document.getElementById("set_cf_tok").value = s.cf_tok || "";
-  document.getElementById("set_paid_img").value = s.paid_img || "";
-
-  const cont = document.getElementById("poolContainer");
-  cont.innerHTML = "";
-  POOL_DEFS.forEach(p => {
-    const vals = (s.pools && s.pools[p.key] && s.pools[p.key].length) ? s.pools[p.key] : [""];
-    const box = document.createElement("div");
-    box.style.marginBottom = "12px";
-    box.innerHTML = `<label>${p.label}</label><div id="pool_${p.key}"></div>
-      <button class="sec sm" type="button" onclick="addPoolInput('${p.key}')">+ Add Key</button>`;
-    cont.appendChild(box);
-    const list = box.querySelector(`#pool_${p.key}`);
-    vals.forEach(v => list.appendChild(makeKeyRow(p.key, v)));
-  });
-}
-
-function makeKeyRow(poolKey, val = "") {
-  const row = document.createElement("div");
-  row.className = "key-row";
-  row.innerHTML = `<input type="password" data-pool="${poolKey}" value="${escapeAttr(val)}" placeholder="Paste key..." />
-    <button class="sec sm" type="button" onclick="this.parentElement.remove()">✕</button>`;
-  return row;
-}
-
-function addPoolInput(poolKey) {
-  document.getElementById(`pool_${poolKey}`).appendChild(makeKeyRow(poolKey, ""));
-}
-
-function escapeAttr(s) {
-  return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-}
 function escapeHtml(s) {
   return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+function escapeAttr(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+function intVal(x) { return parseInt(x, 10) || 0; }
 
-function switchTab(tab) {
-  document.getElementById("tab-channels").classList.toggle("hidden", tab !== "channels");
-  document.getElementById("tab-settings").classList.toggle("hidden", tab !== "settings");
-  document.getElementById("nav-channels").classList.toggle("active", tab === "channels");
-  document.getElementById("nav-settings").classList.toggle("active", tab === "settings");
+/* ================= NAVIGATION ================= */
+function updateTopbar() {
+  const left = document.getElementById("topbarLeft");
+  if (STATE.mainTab === "home" && STATE.openChannelId) {
+    const ch = getChannel(STATE.openChannelId);
+    const num = (STATE.openChannelId || "").replace("ch", "").padStart(2, "0");
+    left.innerHTML = `
+      <button class="icon-btn" onclick="closeChannelView()" aria-label="Back">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div style="min-width:0;">
+        <div class="app-title">${escapeHtml(ch ? (ch.active_series_title || ch.name) : "Channel")}</div>
+        <div style="font-size:11px;color:var(--muted);">CH-${num} · ${escapeHtml(CATEGORIES[ch?.category] || "")}</div>
+      </div>`;
+  } else {
+    left.innerHTML = `
+      <div class="logo-mark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="5" width="3.2" height="14" rx="1.6" fill="#8B72FF"/>
+          <path d="M9.5 5.6L20 12L9.5 18.4V5.6Z" fill="#F4F6FC"/>
+        </svg>
+      </div>
+      <div class="app-title">Anime Studio</div>`;
+  }
 }
 
-/* ================= GITHUB API HELPERS ================= */
+function goMainTab(tab) {
+  STATE.mainTab = tab;
+  if (tab === "settings") STATE.openChannelId = null;
+  document.getElementById("tab-home").classList.toggle("active", tab === "home");
+  document.getElementById("tab-settings").classList.toggle("active", tab === "settings");
+  renderViews();
+}
+
+async function openChannelView(cid) {
+  STATE.mainTab = "home";
+  STATE.openChannelId = cid;
+  STATE.channelSubtab = "overview";
+  renderViews();
+  await loadChannelBible(cid);
+  renderChannelSubView();
+}
+
+function closeChannelView() {
+  STATE.openChannelId = null;
+  renderViews();
+}
+
+function switchChannelSubtab(sub) {
+  STATE.channelSubtab = sub;
+  ["overview", "chat", "episodes"].forEach(k => {
+    document.getElementById(`seg-${k}`).classList.toggle("active", k === sub);
+  });
+  renderChannelSubView();
+}
+
+function renderViews() {
+  const showHome = STATE.mainTab === "home" && !STATE.openChannelId;
+  const showChan = STATE.mainTab === "home" && !!STATE.openChannelId;
+  const showSet = STATE.mainTab === "settings";
+  document.getElementById("view-home").classList.toggle("hidden", !showHome);
+  document.getElementById("view-channel").classList.toggle("hidden", !showChan);
+  document.getElementById("view-settings").classList.toggle("hidden", !showSet);
+  updateTopbar();
+  if (showHome) renderChannelGrid();
+  if (showChan) {
+    ["overview", "chat", "episodes"].forEach(k => {
+      document.getElementById(`seg-${k}`).classList.toggle("active", k === STATE.channelSubtab);
+    });
+    renderChannelSubView();
+  }
+  if (showSet) renderSettingsList();
+}
+
+/* ================= GITHUB API ================= */
 async function ghFetch(path, opts = {}) {
   const s = getSettings();
-  if (!s.repo || !s.pat) throw new Error("Set GitHub Repo & PAT in Settings first.");
-  const url = `https://api.github.com/repos/${s.repo}${path}`;
-  const res = await fetch(url, {
+  if (!s.repo || !s.pat) throw new Error("Connect GitHub in Settings first.");
+  const res = await fetch(`https://api.github.com/repos/${s.repo}${path}`, {
     ...opts,
     headers: {
       "Authorization": `Bearer ${s.pat}`,
@@ -399,113 +636,43 @@ async function ghFetch(path, opts = {}) {
   const txt = await res.text();
   let data = {};
   try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = { raw: txt }; }
-  if (!res.ok) throw new Error(data.message || `GitHub API ${res.status}`);
+  if (!res.ok) throw new Error(data.message || `GitHub ${res.status}`);
   return data;
 }
 
-async function ghGetJsonFile(repoPath) {
+async function ghGetJson(repoPath) {
   const res = await ghFetch(`/contents/${repoPath}?ref=main&t=${Date.now()}`);
   const bin = atob((res.content || "").replace(/\n/g, ""));
   const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-  const text = new TextDecoder("utf-8").decode(bytes);
-  return { data: JSON.parse(text), sha: res.sha };
+  return { data: JSON.parse(new TextDecoder("utf-8").decode(bytes)), sha: res.sha };
 }
 
-async function ghPutJsonFile(repoPath, obj, sha, message) {
-  const text = JSON.stringify(obj, null, 2);
-  const bytes = new TextEncoder().encode(text);
+async function ghPutJson(repoPath, obj, sha, message) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj, null, 2));
   let bin = "";
   bytes.forEach(b => { bin += String.fromCharCode(b); });
-  const content = btoa(bin);
-  const body = { message, content, branch: "main" };
+  const body = { message, content: btoa(bin), branch: "main" };
   if (sha) body.sha = sha;
   return ghFetch(`/contents/${repoPath}`, { method: "PUT", body: JSON.stringify(body) });
 }
 
-async function dispatchWorkflow(workflowFile, inputs = {}) {
-  await ghFetch(`/actions/workflows/${workflowFile}/dispatches`, {
+async function dispatchWorkflow(wf, inputs = {}) {
+  await ghFetch(`/actions/workflows/${wf}/dispatches`, {
     method: "POST",
     body: JSON.stringify({ ref: "main", inputs })
   });
-  toast(`🚀 Triggered ${workflowFile}! Live timer starting...`, 4000);
-  startOptimisticTracker(workflowFile, inputs);
+  toast("Started! Live timer active");
+  startOptimisticTracker(wf, inputs);
   setTimeout(pollActiveRuns, 3500);
 }
 
-/* ================= ENCRYPTED SECRETS SYNC & TELEGRAM TEST ================= */
-async function testTelegram() {
-  const s = saveLocalSettings();
-  if (!s.tg_token || !s.tg_chat) return toast("Telegram Bot Token aur Chat ID dono daalo!");
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${s.tg_token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: s.tg_chat,
-        text: "🎬 Anime Studio v2.1 Connected! Ab har season plan aur daily auto-rendered episode seedha yahan aayega."
-      })
-    });
-    const d = await r.json();
-    if (!d.ok) throw new Error(d.description || "Telegram error");
-    toast("✅ Telegram Connected! Check your Telegram message.");
-  } catch (e) {
-    toast("❌ Telegram Test Failed: " + e.message, 4500);
-  }
-}
-
-async function syncAllSecretsToGitHub() {
-  const s = saveLocalSettings();
-  const log = document.getElementById("syncLog");
-  if (!s.repo || !s.pat) return toast("GitHub Repo aur PAT pehle save karo!");
-  log.textContent = "🔐 Fetching repo public key & encrypting with libsodium...";
-  try {
-    await sodium.ready;
-    const pk = await ghFetch("/actions/secrets/public-key");
-    const pubBytes = sodium.from_base64(pk.key, sodium.base64_variants.ORIGINAL);
-    const secretsMap = {
-      GEMINI_API_KEYS: (s.pools?.GEMINI_API_KEYS || []).join("\n"),
-      GROQ_API_KEYS: (s.pools?.GROQ_API_KEYS || []).join("\n"),
-      HF_TOKENS: (s.pools?.HF_TOKENS || []).join("\n"),
-      XAI_API_KEYS: (s.pools?.XAI_API_KEYS || []).join("\n"),
-      CF_ACCOUNT_ID: s.cf_id || "",
-      CF_API_TOKEN: s.cf_tok || "",
-      PAID_IMAGE_API_KEY: s.paid_img || "",
-      TELEGRAM_BOT_TOKEN: s.tg_token || "",
-      TELEGRAM_CHAT_ID: s.tg_chat || ""
-    };
-    let synced = 0;
-    for (const [name, val] of Object.entries(secretsMap)) {
-      if (!val) continue;
-      const msgBytes = sodium.from_string(val);
-      const sealed = sodium.crypto_box_seal(msgBytes, pubBytes);
-      const enc = sodium.to_base64(sealed, sodium.base64_variants.ORIGINAL);
-      await ghFetch(`/actions/secrets/${name}`, {
-        method: "PUT",
-        body: JSON.stringify({ encrypted_value: enc, key_id: pk.key_id })
-      });
-      synced++;
-    }
-    log.textContent = `✅ Synced ${synced} encrypted secrets to GitHub Actions!`;
-    toast(`🔐 ${synced} Secrets synced cleanly!`);
-  } catch (e) {
-    log.textContent = "❌ Sync Error: " + e.message;
-    toast("❌ Secret Sync Failed: " + e.message, 4500);
-  }
-}
-
-/* ================= LIVE STOPWATCH & STAGE TRACKER ================= */
+/* ================= LIVE STOPWATCH TRACKER ================= */
 function getStagesForWorkflow(name) {
   const n = (name || "").toLowerCase();
-  if (n.includes("plan")) {
-    return ["Pass 1: Concept Battle", "Pass 2: Character DNA", "Pass 3: 3-Act Arc", "Pass 4: 30-Ep Expansion", "Pass 5: Critic Audit"];
-  }
-  if (n.includes("pivot") || n.includes("control")) {
-    return ["Load Channel State", "AI Rewrite / Control", "Save & Telegram Alert"];
-  }
-  if (n.includes("movie") || n.includes("compile")) {
-    return ["Fetch 16:9 Cuts", "Seamless Stitch", "Audio Mastering", "Upload Full Movie"];
-  }
-  return ["Connected Storyboard", "12 Master Panels", "2-Speaker Dub", "9:16 + 16:9 VFX", "Releases + Telegram"];
+  if (n.includes("plan")) return ["Concept Battle", "Character DNA", "3-Act Arc", "30-Ep Expansion", "Critic Audit"];
+  if (n.includes("control") || n.includes("pivot")) return ["Load State", "AI Rewrite", "Save & Alert"];
+  if (n.includes("movie") || n.includes("compile")) return ["Fetch 16:9", "Stitch", "Audio Master", "Upload Movie"];
+  return ["Storyboard", "12 Panels", "2-Speaker Dub", "9:16 + 16:9 VFX", "Release & Alert"];
 }
 
 function startOptimisticTracker(wfName, inputs) {
@@ -514,7 +681,7 @@ function startOptimisticTracker(wfName, inputs) {
     name: wfName,
     status: "queued",
     startedAt: Date.now(),
-    subtitle: inputs.channel_id ? `Channel: ${inputs.channel_id.toUpperCase()} · Queued on GitHub Actions...` : "Queued on GitHub Actions...",
+    subtitle: inputs.channel_id ? `${inputs.channel_id.toUpperCase()} · Queued on GitHub Actions` : "Queued on GitHub Actions",
     stages: getStagesForWorkflow(wfName),
     stageIndex: 0
   };
@@ -523,45 +690,33 @@ function startOptimisticTracker(wfName, inputs) {
 
 function formatMMSS(sec) {
   const s = Math.max(0, Math.floor(sec));
-  const m = String(Math.floor(s / 60)).padStart(2, "0");
-  const r = String(s % 60).padStart(2, "0");
-  return `${m}:${r}`;
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
 function renderTracker() {
   const el = document.getElementById("liveTracker");
-  if (!STATE.activeRun) {
-    el.classList.remove("active");
-    return;
-  }
+  if (!STATE.activeRun) { el.classList.remove("active"); return; }
   el.classList.add("active");
   const r = STATE.activeRun;
-  const elapsedSec = (Date.now() - r.startedAt) / 1000;
-  document.getElementById("trackerTitle").textContent =
-    (r.name.toLowerCase().includes("plan") ? "🧠 Script Analysis Timer · " : "🎬 Video Render Timer · ") + r.name;
-  document.getElementById("trackerSub").textContent = r.subtitle || "Running on GitHub Actions...";
-  document.getElementById("trackerTimer").textContent = formatMMSS(elapsedSec);
-  const stPill = document.getElementById("trackerStatus");
-  stPill.textContent = (r.status || "in_progress").toUpperCase().replace("_", " ");
-  stPill.className = "pill " + (r.status === "completed" ? "ok" : "accent");
+  const elapsed = (Date.now() - r.startedAt) / 1000;
+  const isPlan = r.name.toLowerCase().includes("plan");
+  document.getElementById("trackerTitle").textContent = (isPlan ? "Script Analysis · " : "Video Render · ") + r.name;
+  document.getElementById("trackerSub").textContent = r.subtitle || "Running...";
+  document.getElementById("trackerTimer").textContent = formatMMSS(elapsed);
 
-  // Estimate stage progression smoothly if GitHub job steps are still in single python step
   const total = r.stages.length;
   let activeIdx = r.stageIndex || 0;
   if (r.status === "in_progress") {
-    const estDuration = r.name.toLowerCase().includes("plan") ? 480 : 300;
-    const estIdx = Math.min(total - 1, Math.floor((elapsedSec / estDuration) * total));
-    activeIdx = Math.max(activeIdx, estIdx);
+    const est = isPlan ? 480 : 300;
+    activeIdx = Math.max(activeIdx, Math.min(total - 1, Math.floor((elapsed / est) * total)));
   } else if (r.status === "completed") {
     activeIdx = total;
   }
-  const pct = r.status === "completed" ? 100 : Math.min(95, Math.max(10, Math.round(((activeIdx + 0.5) / total) * 100)));
+  const pct = r.status === "completed" ? 100 : Math.min(95, Math.max(12, Math.round(((activeIdx + 0.5) / total) * 100)));
   document.getElementById("trackerBar").style.width = pct + "%";
-
   document.getElementById("trackerStages").innerHTML = r.stages.map((st, idx) => {
-    const cls = idx < activeIdx ? "stage-chip done" : (idx === activeIdx ? "stage-chip now" : "stage-chip");
-    const icon = idx < activeIdx ? "✓ " : (idx === activeIdx ? "● " : "");
-    return `<span class="${cls}">${icon}${escapeHtml(st)}</span>`;
+    const cls = idx < activeIdx ? "stage-pill done" : (idx === activeIdx ? "stage-pill now" : "stage-pill");
+    return `<span class="${cls}">${escapeHtml(st)}</span>`;
   }).join("");
 }
 
@@ -573,358 +728,387 @@ async function pollActiveRuns() {
     const runs = data.workflow_runs || [];
     const active = runs.find(r => r.status === "in_progress" || r.status === "queued" || r.status === "waiting");
     if (active) {
-      const startMs = new Date(active.run_started_at || active.created_at).getTime();
       STATE.activeRun = {
         id: active.id,
         name: active.name,
         status: active.status,
-        startedAt: startMs,
-        subtitle: `Run #${active.run_number} · Status: ${active.status}`,
+        startedAt: new Date(active.run_started_at || active.created_at).getTime(),
+        subtitle: `Run #${active.run_number} · ${active.status.replace("_", " ")}`,
         stages: getStagesForWorkflow(active.name),
         stageIndex: active.status === "in_progress" ? 1 : 0
       };
       renderTracker();
     } else if (STATE.activeRun && STATE.activeRun.status !== "completed") {
-      // Transitioned to done!
       const latest = runs[0];
       if (latest && latest.id !== STATE.lastCompletedRunId) {
         STATE.lastCompletedRunId = latest.id;
         STATE.activeRun.status = "completed";
-        STATE.activeRun.subtitle = `✅ Finished (${latest.conclusion || "success"}) — Refreshing studio data...`;
+        STATE.activeRun.subtitle = `Finished (${latest.conclusion || "success"})`;
         renderTracker();
-        toast(`✅ ${latest.name} complete!`);
+        toast(`${latest.name} complete!`);
         await refreshAll(false);
-        setTimeout(() => { STATE.activeRun = null; renderTracker(); }, 12000);
+        setTimeout(() => { STATE.activeRun = null; renderTracker(); }, 10000);
       }
     }
-  } catch (e) {
-    // Silent poll failure
-  }
+  } catch (e) {}
 }
 
-/* ================= LOAD & RENDER 6 CHANNELS ================= */
-async function refreshAll(showToast = false) {
-  const s = getSettings();
-  const statusEl = document.getElementById("connStatus");
-  if (!s.repo || !s.pat) {
-    statusEl.textContent = "Setup Settings";
-    statusEl.className = "pill warn";
-    renderEmptySetup();
-    return;
-  }
-  try {
-    const chRes = await ghGetJsonFile("data/channels.json");
-    STATE.channelsDoc = chRes.data;
-    STATE.channelsSha = chRes.sha;
-    try {
-      const catRes = await ghGetJsonFile("data/catalog.json");
-      STATE.catalog = catRes.data || { seasons: {} };
-    } catch (e) {
-      STATE.catalog = { seasons: {} };
-    }
-    statusEl.textContent = "Connected";
-    statusEl.className = "pill ok";
-    renderChannelGrid();
-    await loadActiveChannelBible();
-    renderChannelWorkspace();
-    pollActiveRuns();
-    if (showToast) toast("↻ Synced with GitHub!");
-  } catch (e) {
-    statusEl.textContent = "Sync Error";
-    statusEl.className = "pill danger";
-    toast("❌ " + e.message, 4000);
-  }
-}
-
-function renderEmptySetup() {
-  document.getElementById("channelGrid").innerHTML = "";
-  document.getElementById("channelWorkspace").innerHTML = `
-    <div class="card" style="text-align:center;padding:28px 16px;">
-      <h3>👋 Welcome to Anime Studio v2.1</h3>
-      <div class="muted" style="margin-bottom:14px;">
-        Settings tab me apna GitHub Repo, PAT, API Keys aur Telegram Bot Token/Chat ID daalo — phir yahan 6 Channels + AI Showrunner Chat + Daily Auto-Render sab live ho jaayega.
-      </div>
-      <button onclick="switchTab('settings')">⚙️ Open Settings</button>
-    </div>`;
-}
-
-function getSelectedChannel() {
-  if (!STATE.channelsDoc) return null;
-  return (STATE.channelsDoc.channels || []).find(c => c.id === STATE.selectedChannelId) || STATE.channelsDoc.channels[0];
+/* ================= DATA LOAD & HOME GRID ================= */
+function getChannel(cid) {
+  return (STATE.channelsDoc?.channels || []).find(c => c.id === cid) || null;
 }
 
 function getRenderedEps(seriesId) {
   if (!seriesId) return [];
-  return (STATE.catalog.seasons && STATE.catalog.seasons[seriesId] && STATE.catalog.seasons[seriesId].episodes) || [];
+  return (STATE.catalog.seasons?.[seriesId]?.episodes) || [];
+}
+
+async function loadChannelBible(cid) {
+  const ch = getChannel(cid);
+  if (!ch || !ch.active_series_id || STATE.bibles[ch.active_series_id]) return;
+  try {
+    const res = await ghGetJson(`data/seasons/${ch.active_series_id}/season_bible.json`);
+    STATE.bibles[ch.active_series_id] = res.data;
+  } catch (e) {}
+}
+
+async function refreshAll(showToast = false) {
+  const s = getSettings();
+  const dot = document.getElementById("connDot");
+  const txt = document.getElementById("connText");
+  if (!s.repo || !s.pat) {
+    dot.className = "dot warn"; txt.textContent = "Setup";
+    renderViews();
+    return;
+  }
+  try {
+    const chRes = await ghGetJson("data/channels.json");
+    STATE.channelsDoc = chRes.data;
+    STATE.channelsSha = chRes.sha;
+    try {
+      const catRes = await ghGetJson("data/catalog.json");
+      STATE.catalog = catRes.data || { seasons: {} };
+    } catch (e) { STATE.catalog = { seasons: {} }; }
+    dot.className = "dot ok"; txt.textContent = "Connected";
+    if (STATE.openChannelId) await loadChannelBible(STATE.openChannelId);
+    renderViews();
+    pollActiveRuns();
+    if (showToast) toast("Synced");
+  } catch (e) {
+    dot.className = "dot danger"; txt.textContent = "Error";
+    toast(e.message, 4000);
+  }
 }
 
 function renderChannelGrid() {
   const grid = document.getElementById("channelGrid");
-  if (!STATE.channelsDoc) return;
+  const empty = document.getElementById("homeEmpty");
+  if (!STATE.channelsDoc) {
+    grid.innerHTML = "";
+    empty.classList.remove("hidden");
+    empty.innerHTML = `
+      <div class="card" style="text-align:center;padding:30px 18px;">
+        <div class="hero-title">Connect Anime Studio</div>
+        <div class="muted" style="margin-bottom:16px;">Open Settings to add your GitHub Repo, PAT, API keys, and Telegram alerts.</div>
+        <button class="btn accent" onclick="goMainTab('settings')">Open Settings</button>
+      </div>`;
+    return;
+  }
+  empty.classList.add("hidden");
   grid.innerHTML = STATE.channelsDoc.channels.map(ch => {
     const eps = getRenderedEps(ch.active_series_id);
-    const sel = ch.id === STATE.selectedChannelId ? "selected" : "";
-    const statusMap = {
-      idle: ["Idle", ""],
-      ready: ["Review Script", "warn"],
-      active_autopilot: ["Autopilot ON", "ok"],
-      paused: ["Paused", "danger"],
-      completed: ["30/30 Done", "accent"]
-    };
-    const [stLabel, stCls] = statusMap[ch.status] || [ch.status, ""];
+    const num = ch.id.replace("ch", "").padStart(2, "0");
+    const pct = Math.min(100, Math.round((eps.length / 30) * 100));
+    const stDot = ch.status === "active_autopilot" ? "ok" : (ch.status === "ready" ? "warn" : (ch.status === "paused" ? "danger" : (ch.status === "completed" ? "accent" : "")));
+    const stText = ch.status === "active_autopilot" ? "Live" : (ch.status === "ready" ? "Draft" : (ch.status === "paused" ? "Paused" : (ch.status === "completed" ? "Done" : "Idle")));
+    const primaryTitle = ch.active_series_title || ch.name.replace(/^Channel \d+\s*[·\-]\s*/i, "");
+    const subText = ch.active_series_title ? (CATEGORIES[ch.category] || ch.category) : (FLAVORS[ch.flavor] || "Ready to plan");
     return `
-      <div class="ch-card ${sel}" onclick="selectChannel('${ch.id}')">
-        <div class="row" style="justify-content:space-between;">
-          <span style="font-size:11px;font-weight:800;color:var(--accent2);">${ch.id.toUpperCase()}</span>
-          <span class="pill ${stCls}" style="font-size:10px;">${stLabel}</span>
-        </div>
-        <div class="ch-name">${escapeHtml(ch.name)}</div>
-        <div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-          ${escapeHtml(ch.active_series_title || (CATEGORIES[ch.category]?.short || ch.category))}
-        </div>
-        <div class="ch-meta">
-          <span>🎬 ${eps.length}/30</span>
-          <span>⏰ ${escapeHtml(ch.schedule_time_ist || "18:00")} IST</span>
-        </div>
-      </div>`;
-  }).join("");
-}
-
-async function selectChannel(cid) {
-  STATE.selectedChannelId = cid;
-  renderChannelGrid();
-  await loadActiveChannelBible();
-  renderChannelWorkspace();
-}
-
-async function loadActiveChannelBible() {
-  const ch = getSelectedChannel();
-  if (!ch || !ch.active_series_id) return;
-  if (STATE.bibles[ch.active_series_id]) return;
-  try {
-    const res = await ghGetJsonFile(`data/seasons/${ch.active_series_id}/season_bible.json`);
-    STATE.bibles[ch.active_series_id] = res.data;
-  } catch (e) {
-    // Bible might still be generating
-  }
-}
-
-function renderChannelWorkspace() {
-  const ch = getSelectedChannel();
-  if (!ch) return;
-  const eps = getRenderedEps(ch.active_series_id);
-  const bible = ch.active_series_id ? STATE.bibles[ch.active_series_id] : null;
-  const ws = document.getElementById("channelWorkspace");
-
-  const catOptions = Object.entries(CATEGORIES).map(([k, v]) =>
-    `<option value="${k}" ${ch.category === k ? "selected" : ""}>${v.label}</option>`).join("");
-  const flvOptions = Object.entries(FLAVORS).map(([k, v]) =>
-    `<option value="${k}" ${ch.flavor === k ? "selected" : ""}>${v}</option>`).join("");
-
-  let primaryButtons = "";
-  if (!ch.active_series_id) {
-    primaryButtons = `
-      <div style="margin-top:10px;">
-        <label>Optional Custom Story Idea (ya blank chhodo AI khud best viral concept choose karega)</label>
-        <input id="ch_premise" placeholder="e.g. Ek gareeb delivery boy ko 24 ghante pehle ka future dikhne lagta hai..." />
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <button onclick="triggerPlanSeason('${ch.id}', 'deep')">🧠 Start Deep 5-Pass Analysis (10–15m)</button>
-        <button class="sec" onclick="triggerPlanSeason('${ch.id}', 'fast')">⚡ Quick 2-Pass Plan (2m)</button>
-      </div>`;
-  } else {
-    primaryButtons = `<div class="row" style="margin-top:12px;">`;
-    if (!ch.bible_approved) {
-      primaryButtons += `<button class="ok" onclick="triggerChannelControl('${ch.id}', 'approve_and_activate')">✅ Finalize Script & Start Daily Auto-Render (${escapeHtml(ch.schedule_time_ist)} IST)</button>`;
-    } else if (ch.status === "paused") {
-      primaryButtons += `<button class="ok" onclick="triggerChannelControl('${ch.id}', 'resume')">▶️ Resume Autopilot</button>`;
-    } else if (ch.status === "active_autopilot") {
-      primaryButtons += `<button class="sec" onclick="triggerChannelControl('${ch.id}', 'pause')">⏸ Pause Autopilot</button>`;
-    }
-    primaryButtons += `
-      <button onclick="triggerRenderNext('${ch.active_series_id}')">🎬 Render Next Ep (#${eps.length + 1})</button>
-      <button class="warn" onclick="promptPivot('${ch.id}', ${eps.length + 1})">🔄 Mid-Season Pivot</button>
-      <button class="danger" onclick="promptKillAndNew('${ch.id}', ${eps.length})">🛑 Kill & New Story</button>
-      ${eps.length >= 2 ? `<button class="sec" onclick="triggerCompileMovie('${ch.active_series_id}')">🍿 Compile 16:9 Movie</button>` : ""}
-    </div>`;
-  }
-
-  ws.innerHTML = `
-    <!-- 1. CHANNEL CONTROLS & CUSTOM IST SCHEDULER -->
-    <div class="card">
-      <h3>
-        <span>⚙️ ${escapeHtml(ch.name)}</span>
-        <span class="pill ${ch.autopilot_enabled ? 'ok' : 'warn'}">${ch.autopilot_enabled ? 'AUTOPILOT ON · ' + ch.schedule_time_ist + ' IST' : (ch.bible_approved ? 'PAUSED' : 'SCRIPT NOT FINALIZED')}</span>
-      </h3>
-      <div class="col2">
+      <div class="ch-card" onclick="openChannelView('${ch.id}')">
         <div>
-          <label>Channel Name</label>
-          <input id="ch_name" value="${escapeAttr(ch.name)}" />
+          <div class="ch-top">
+            <span class="ch-num">${num}</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);font-weight:600;">
+              <span class="dot ${stDot}"></span>${stText}
+            </span>
+          </div>
+          <div class="ch-title">${escapeHtml(primaryTitle)}</div>
+          <div class="ch-sub">${escapeHtml(subText)}</div>
         </div>
-        <div>
-          <label>⏰ Daily Auto-Render Time (IST — Har Channel Ka Alag Set Karo)</label>
-          <input id="ch_time" type="time" value="${escapeAttr(ch.schedule_time_ist || '18:00')}" />
-        </div>
-      </div>
-      <div class="col2" style="margin-top:8px;">
-        <div>
-          <label>Category</label>
-          <select id="ch_cat">${catOptions}</select>
-        </div>
-        <div>
-          <label>Flavor</label>
-          <select id="ch_flv">${flvOptions}</select>
-        </div>
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <button class="sec sm" onclick="saveChannelConfig('${ch.id}')">💾 Save Channel & Schedule Time</button>
-        <span class="muted">Note: Script finalize hone ke baad hi daily auto-render chalu hota hai.</span>
-      </div>
-      ${primaryButtons}
-    </div>
-
-    <!-- 2. PER-CHANNEL AI SHOWRUNNER CHAT + APPROVAL CARDS -->
-    <div class="card">
-      <h3>
-        <span>🤖 AI Showrunner Chat · ${ch.id.toUpperCase()}</span>
-        <button class="sec sm" onclick="clearChannelChat('${ch.id}')">Clear Chat</button>
-      </h3>
-      <div class="muted" style="margin-bottom:8px;">
-        Yahan Hinglish me discuss karo — final hone pe AI khud <b>Approval Card</b> bhejega. Confirm dabate hi execute ho jaayega!
-      </div>
-      <div id="chatBox" class="chat-box"></div>
-      <div class="quick-chips">
-        <span class="qchip" onclick="sendQuickChat('Is channel ke liye ek brutal viral 30-ep concept pitch karo')">💡 Pitch Viral Concept</span>
-        <span class="qchip" onclick="sendQuickChat('Views kam aa rahe hain — kya isko kill karke naya season shuru karein ya pivot karein?')">📉 Views Kam — Pivot ya Kill?</span>
-        <span class="qchip" onclick="sendQuickChat('Script final hai, daily auto-render schedule activate kar do')">✅ Finalize & Activate</span>
-        <span class="qchip" onclick="sendQuickChat('Agla episode abhi turant render kar do')">🎬 Render Next Ep</span>
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <input id="chatInput" style="flex:1;" placeholder="AI Showrunner se baat karo (Hinglish/English)..." onkeydown="if(event.key==='Enter') sendChannelChat()" />
-        <button id="chatSendBtn" onclick="sendChannelChat()">Send ➤</button>
-      </div>
-    </div>
-
-    <!-- 3. SEASON BIBLE & EPISODES -->
-    <div class="card">
-      <h3>
-        <span>📖 Active Season Bible & Episodes (${eps.length}/30 Rendered)</span>
-        ${bible?.critic_audit?.readiness_score ? `<span class="pill ok">Critic ${bible.critic_audit.readiness_score}/10</span>` : ""}
-      </h3>
-      ${renderBibleSection(ch, bible, eps)}
-    </div>
-  `;
-
-  renderChatMessages(ch.id);
-}
-
-function renderBibleSection(ch, bible, renderedEps) {
-  if (!ch.active_series_id) {
-    const archived = ch.archived_series || [];
-    return `<div class="muted">Abhi koi active season nahi hai. Upar AI Chat me discuss karo ya "Start Deep 5-Pass Analysis" dabao.</div>`
-      + (archived.length ? `<div style="margin-top:10px;"><label>Archived Past Seasons (AI Lessons Saved)</label>`
-      + archived.map(a => `<div class="ep-item"><b>${escapeHtml(a.title)}</b> (Stopped at Ep ${a.stopped_at_ep}) — <span class="muted">${escapeHtml(a.reason)}</span></div>`).join("") + `</div>` : "");
-  }
-  if (!bible) {
-    return `<div class="muted">Season ID: <b>${escapeHtml(ch.active_series_id)}</b> — Bible load ho raha hai ya abhi generate ho raha hai.</div>`;
-  }
-  const renderedMap = {};
-  renderedEps.forEach(e => { renderedMap[intVal(e.ep)] = e; });
-
-  const charsHtml = (bible.characters || []).map(c =>
-    `<div class="ep-item"><b>${escapeHtml(c.name)}</b> (${escapeHtml(c.role)} · Seed: <code>${c.seed || '-'}</code>)<br><span class="muted">${escapeHtml(c.visual_dna)}</span></div>`
-  ).join("");
-
-  const epsHtml = (bible.episodes || []).map(e => {
-    const r = renderedMap[intVal(e.ep)];
-    return `
-      <div class="ep-item">
-        <div class="ep-head">
-          <div><b>EP ${String(e.ep).padStart(2, "0")} · ${escapeHtml(e.title)}</b> <span class="pill">${escapeHtml(e.arc || "")}</span></div>
-          <div class="row">
-            ${r ? `<a href="${escapeAttr(r.short_9x16_url)}" target="_blank"><button class="ok sm" type="button">📱 9:16 Short</button></a>` : ""}
-            ${r && r.movie_16x9_url ? `<a href="${escapeAttr(r.movie_16x9_url)}" target="_blank"><button class="sec sm" type="button">🎬 16:9</button></a>` : ""}
-            <button class="sec sm" type="button" onclick="promptRecheckEp('${ch.active_series_id}', ${e.ep})">✏️ AI Recheck</button>
-            <button class="sm" type="button" onclick="triggerRenderEp('${ch.active_series_id}', ${e.ep})">▶ Render</button>
+        <div class="ch-foot">
+          <div class="ch-bar"><div style="width:${pct}%"></div></div>
+          <div class="ch-meta">
+            <span>${eps.length}/30 eps</span>
+            <span>${escapeHtml(ch.schedule_time_ist || "18:00")} IST</span>
           </div>
         </div>
-        <div class="muted" style="margin-top:5px;">
-          <b>3s Hook:</b> ${escapeHtml(e.shock_hook_3s)}<br>
-          <b>Cliffhanger:</b> ${escapeHtml(e.cliffhanger_cut)}
-        </div>
       </div>`;
   }).join("");
-
-  return `
-    <div style="margin-bottom:10px;">
-      <div style="font-size:15px;font-weight:800;">${escapeHtml(bible.title)}</div>
-      <div class="muted" style="margin-top:4px;">${escapeHtml(bible.logline)}</div>
-    </div>
-    <details style="margin-bottom:10px;">
-      <summary style="cursor:pointer;font-weight:700;font-size:13px;">🧬 Frozen Character Visual DNA & World Rules</summary>
-      <div style="margin-top:8px;">
-        <div class="ep-item"><b>World Rules:</b> <span class="muted">${escapeHtml(bible.world_rules)}</span></div>
-        ${charsHtml}
-      </div>
-    </details>
-    <details open>
-      <summary style="cursor:pointer;font-weight:700;font-size:13px;">🎞️ All 30 Episodes (Review / Recheck / Download)</summary>
-      <div style="margin-top:8px;max-height:420px;overflow-y:auto;">${epsHtml}</div>
-    </details>`;
 }
 
-function intVal(x) { return parseInt(x, 10) || 0; }
+/* ================= DEDICATED CHANNEL STUDIO VIEW ================= */
+function renderChannelSubView() {
+  const ch = getChannel(STATE.openChannelId);
+  const el = document.getElementById("channelSubView");
+  if (!ch || !el) return;
+  const eps = getRenderedEps(ch.active_series_id);
+  const bible = ch.active_series_id ? STATE.bibles[ch.active_series_id] : null;
 
-/* ================= CHANNEL ACTIONS ================= */
-async function saveChannelConfig(cid) {
-  const ch = getSelectedChannel();
-  if (!ch) return;
-  ch.name = document.getElementById("ch_name").value.trim() || ch.name;
-  ch.schedule_time_ist = document.getElementById("ch_time").value || "18:00";
-  ch.category = document.getElementById("ch_cat").value;
-  ch.flavor = document.getElementById("ch_flv").value;
-  try {
-    const res = await ghPutJsonFile("data/channels.json", STATE.channelsDoc, STATE.channelsSha, `Update ${cid} config & schedule (${ch.schedule_time_ist} IST)`);
-    STATE.channelsSha = res.content.sha;
-    renderChannelGrid();
-    renderChannelWorkspace();
-    toast(`✅ Saved ${ch.name} · Schedule ${ch.schedule_time_ist} IST!`);
-  } catch (e) {
-    toast("❌ Save failed: " + e.message, 4000);
+  if (STATE.channelSubtab === "overview") {
+    const statusBadge = ch.autopilot_enabled
+      ? `<span class="badge ok">Autopilot ON · ${escapeHtml(ch.schedule_time_ist)} IST</span>`
+      : (ch.active_series_id ? (ch.bible_approved ? `<span class="badge danger">Paused</span>` : `<span class="badge warn">Review Script</span>`) : `<span class="badge">Idle</span>`);
+
+    let primaryCta = "";
+    if (!ch.active_series_id) {
+      primaryCta = `<button class="btn accent full" onclick="openNewSeasonDrawer('${ch.id}')">Start Deep 5-Pass Analysis</button>`;
+    } else if (!ch.bible_approved) {
+      primaryCta = `<button class="btn ok full" onclick="triggerChannelControl('${ch.id}','approve_and_activate')">Finalize Script & Start Daily Auto-Render (${escapeHtml(ch.schedule_time_ist)} IST)</button>`;
+    } else {
+      primaryCta = `<button class="btn accent full" onclick="triggerRenderEp('${ch.active_series_id}', 0)">Render Next Episode (#${eps.length + 1})</button>`;
+    }
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          ${statusBadge}
+          ${bible?.critic_audit?.readiness_score ? `<span class="badge accent">Critic ${bible.critic_audit.readiness_score}/10</span>` : ""}
+        </div>
+        <div class="hero-title">${escapeHtml(ch.active_series_title || ch.name.replace(/^Channel \d+\s*[·\-]\s*/i, ""))}</div>
+        <div class="muted">${escapeHtml(bible?.logline || "No active season yet. Discuss a concept in AI Chat or start a Deep 5-Pass Analysis.")}</div>
+        <div class="pbar" style="margin-top:14px;"><div class="pbar-fill" style="width:${Math.min(100, Math.round((eps.length/30)*100))}%"></div></div>
+        <div class="row" style="justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:14px;">
+          <span>${eps.length} of 30 Episodes</span>
+          <span>Daily Time: ${escapeHtml(ch.schedule_time_ist || "18:00")} IST</span>
+        </div>
+        ${primaryCta}
+        <div class="action-grid">
+          <button class="btn sec sm" onclick="openEditChannelDrawer('${ch.id}')">Schedule & Info</button>
+          <button class="btn sec sm" onclick="switchChannelSubtab('chat')">Open AI Chat</button>
+          ${ch.active_series_id && ch.bible_approved ? (ch.status === "paused"
+            ? `<button class="btn sec sm" onclick="triggerChannelControl('${ch.id}','resume')">Resume Autopilot</button>`
+            : `<button class="btn sec sm" onclick="triggerChannelControl('${ch.id}','pause')">Pause Autopilot</button>`) : ""}
+          ${ch.active_series_id ? `<button class="btn sec sm" onclick="openPivotDrawer('${ch.id}', ${eps.length + 1})">Mid-Season Pivot</button>` : ""}
+          ${ch.active_series_id ? `<button class="btn danger sm" onclick="openKillDrawer('${ch.id}', ${eps.length})">Kill & New Story</button>` : ""}
+          ${ch.active_series_id && eps.length >= 2 ? `<button class="btn sec sm" onclick="triggerCompileMovie('${ch.active_series_id}')">Compile 16:9 Movie</button>` : ""}
+        </div>
+      </div>
+      ${(ch.archived_series || []).length ? `
+        <div class="card">
+          <div class="section-title" style="margin-bottom:8px;">Past Archived Seasons</div>
+          ${ch.archived_series.slice(-4).reverse().map(a => `
+            <div style="padding:8px 0;border-bottom:1px solid var(--line);">
+              <div style="font-size:13px;font-weight:600;">${escapeHtml(a.title)} <span class="muted">(Ep ${a.stopped_at_ep})</span></div>
+              <div class="muted" style="font-size:11.5px;">${escapeHtml(a.reason)}</div>
+            </div>`).join("")}
+        </div>` : ""}`;
+    return;
+  }
+
+  if (STATE.channelSubtab === "chat") {
+    el.innerHTML = `
+      <div class="chat-shell">
+        <div class="chat-head">
+          <div>
+            <div style="font-size:13.5px;font-weight:700;">AI Showrunner</div>
+            <div class="muted" style="font-size:11px;">Discuss in Hinglish · Approve card to execute</div>
+          </div>
+          <button class="btn sec sm" onclick="clearChannelChat('${ch.id}')">Clear</button>
+        </div>
+        <div id="chatMsgs" class="chat-msgs"></div>
+        <div class="chat-chips">
+          <span class="qchip" onclick="sendQuickChat('Is channel ke liye brutal viral 30-ep concept pitch karo')">Pitch Concept</span>
+          <span class="qchip" onclick="sendQuickChat('Views kam aa rahe hain — pivot karein ya kill?')">Pivot ya Kill?</span>
+          <span class="qchip" onclick="sendQuickChat('Script final hai, daily auto-render activate kar do')">Finalize & Start</span>
+          <span class="qchip" onclick="sendQuickChat('Agla episode abhi render kar do')">Render Next</span>
+        </div>
+        <div class="chat-input-bar">
+          <input id="chatInput" placeholder="Message AI Showrunner..." onkeydown="if(event.key==='Enter') sendChannelChat()" />
+          <button class="btn accent sm" id="chatSendBtn" onclick="sendChannelChat()">Send</button>
+        </div>
+      </div>`;
+    renderChatMessages(ch.id);
+    return;
+  }
+
+  if (STATE.channelSubtab === "episodes") {
+    if (!ch.active_series_id) {
+      el.innerHTML = `<div class="card" style="text-align:center;padding:28px 16px;"><div class="muted">No active season yet. Start a Deep 5-Pass Analysis from Overview or AI Chat.</div></div>`;
+      return;
+    }
+    if (!bible) {
+      el.innerHTML = `<div class="card"><div class="muted">Loading Season Bible for <b>${escapeHtml(ch.active_series_id)}</b>...</div></div>`;
+      return;
+    }
+    const rMap = {};
+    eps.forEach(e => { rMap[intVal(e.ep)] = e; });
+    const charsHtml = (bible.characters || []).map(c =>
+      `<div style="padding:8px 0;border-bottom:1px solid var(--line);">
+        <div style="font-size:13px;font-weight:700;">${escapeHtml(c.name)} <span class="muted">(${escapeHtml(c.role)} · Seed ${c.seed || '-'})</span></div>
+        <div class="muted" style="font-size:12px;">${escapeHtml(c.visual_dna)}</div>
+      </div>`).join("");
+
+    el.innerHTML = `
+      <div class="card">
+        <details>
+          <summary style="cursor:pointer;font-size:13.5px;font-weight:700;">Frozen Character DNA & World Rules</summary>
+          <div style="margin-top:10px;">
+            <div class="muted" style="margin-bottom:8px;"><b>World:</b> ${escapeHtml(bible.world_rules)}</div>
+            ${charsHtml}
+          </div>
+        </details>
+      </div>
+      ${(bible.episodes || []).map(e => {
+        const r = rMap[intVal(e.ep)];
+        return `
+          <div class="ep-card">
+            <div class="ep-top">
+              <div style="font-size:13.5px;font-weight:700;">EP ${String(e.ep).padStart(2,"0")} · ${escapeHtml(e.title)}</div>
+              <div class="row">
+                ${r ? `<a href="${escapeAttr(r.short_9x16_url)}" target="_blank" class="btn ok sm">9:16</a>` : ""}
+                ${r && r.movie_16x9_url ? `<a href="${escapeAttr(r.movie_16x9_url)}" target="_blank" class="btn sec sm">16:9</a>` : ""}
+                <button class="btn sec sm" onclick="openRecheckDrawer('${ch.active_series_id}', ${e.ep})">Recheck</button>
+                <button class="btn accent sm" onclick="triggerRenderEp('${ch.active_series_id}', ${e.ep})">Render</button>
+              </div>
+            </div>
+            <div class="muted" style="font-size:12px;margin-top:6px;">
+              <b>Hook:</b> ${escapeHtml(e.shock_hook_3s)}<br>
+              <b>Twist:</b> ${escapeHtml(e.cliffhanger_cut)}
+            </div>
+          </div>`;
+      }).join("")}`;
   }
 }
 
-async function triggerPlanSeason(cid, mode = "deep", overrides = {}) {
-  const ch = getSelectedChannel();
-  const cat = overrides.category || document.getElementById("ch_cat")?.value || ch.category;
-  const flv = overrides.flavor || document.getElementById("ch_flv")?.value || ch.flavor;
-  const premise = overrides.premise !== undefined ? overrides.premise : (document.getElementById("ch_premise")?.value || "");
-  const killReason = overrides.kill_reason || "";
+/* ================= NATIVE CHANNEL ACTION DRAWERS (ZERO PROMPT/ALERT) ================= */
+function openNewSeasonDrawer(cid) {
+  const ch = getChannel(cid);
+  const catOpts = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${ch.category===k?'selected':''}>${v}</option>`).join("");
+  const flvOpts = Object.entries(FLAVORS).map(([k, v]) => `<option value="${k}" ${ch.flavor===k?'selected':''}>${v}</option>`).join("");
+  openDrawer("Plan New 30-Ep Season", `
+    <label>Category</label>
+    <select id="dr_cat">${catOpts}</select>
+    <label>Flavor</label>
+    <select id="dr_flv">${flvOpts}</select>
+    <label>Custom Premise (Optional — blank chhodo AI khud best viral concept choose karega)</label>
+    <textarea id="dr_premise" placeholder="e.g. Ek gareeb delivery boy ko 24 ghante pehle ka future dikhne lagta hai..."></textarea>
+    <div style="display:grid;gap:8px;margin-top:16px;">
+      <button class="btn accent full" onclick="submitNewSeason('${cid}','deep')">Start Deep 5-Pass Analysis (10–15 min)</button>
+      <button class="btn sec full" onclick="submitNewSeason('${cid}','fast')">Quick 2-Pass Plan (2 min)</button>
+    </div>
+  `);
+}
+
+async function submitNewSeason(cid, mode) {
+  const cat = document.getElementById("dr_cat").value;
+  const flv = document.getElementById("dr_flv").value;
+  const premise = document.getElementById("dr_premise").value.trim();
+  closeDrawer();
   await dispatchWorkflow("plan_season.yml", {
-    channel_id: cid,
-    category: cat,
-    flavor: flv,
-    mode: mode,
-    premise: premise,
-    kill_reason: killReason
+    channel_id: cid, category: cat, flavor: flv, mode, premise, kill_reason: ""
   });
 }
 
+function openEditChannelDrawer(cid) {
+  const ch = getChannel(cid);
+  const catOpts = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${ch.category===k?'selected':''}>${v}</option>`).join("");
+  const flvOpts = Object.entries(FLAVORS).map(([k, v]) => `<option value="${k}" ${ch.flavor===k?'selected':''}>${v}</option>`).join("");
+  openDrawer("Schedule & Channel Info", `
+    <label>Channel Name</label>
+    <input id="ed_name" value="${escapeAttr(ch.name.replace(/^Channel \d+\s*[·\-]\s*/i, ''))}" />
+    <label>Daily Auto-Render Time (IST)</label>
+    <input id="ed_time" type="time" value="${escapeAttr(ch.schedule_time_ist || '18:00')}" />
+    <label>Category</label>
+    <select id="ed_cat">${catOpts}</select>
+    <label>Flavor</label>
+    <select id="ed_flv">${flvOpts}</select>
+    <button class="btn accent full" style="margin-top:16px;" onclick="saveEditChannel('${cid}')">Save Changes</button>
+  `);
+}
+
+async function saveEditChannel(cid) {
+  const ch = getChannel(cid);
+  ch.name = document.getElementById("ed_name").value.trim() || ch.name;
+  ch.schedule_time_ist = document.getElementById("ed_time").value || "18:00";
+  ch.category = document.getElementById("ed_cat").value;
+  ch.flavor = document.getElementById("ed_flv").value;
+  closeDrawer();
+  try {
+    const res = await ghPutJson("data/channels.json", STATE.channelsDoc, STATE.channelsSha, `Update ${cid} schedule (${ch.schedule_time_ist} IST)`);
+    STATE.channelsSha = res.content.sha;
+    renderViews();
+    toast(`Saved · ${ch.schedule_time_ist} IST`);
+  } catch (e) { toast(e.message, 4000); }
+}
+
+function openPivotDrawer(cid, fromEp) {
+  openDrawer(`Mid-Season Pivot (Ep ${fromEp}–30)`, `
+    <div class="muted" style="margin-bottom:10px;">Episodes 1–${Math.max(1, fromEp-1)} locked rahenge. Ep ${fromEp} se 30 tak naye twist ke saath rewrite hoga.</div>
+    <label>Naya Direction / Twist Feedback</label>
+    <textarea id="pv_fb" placeholder="e.g. Villain ko aur ruthless banao, aur Ep ${fromEp} me hero ka best friend betray kare..."></textarea>
+    <button class="btn accent full" style="margin-top:14px;" onclick="submitPivot('${cid}', ${fromEp})">Run Mid-Season Pivot</button>
+  `);
+}
+
+async function submitPivot(cid, fromEp) {
+  const fb = document.getElementById("pv_fb").value.trim();
+  if (!fb) return toast("Write your pivot direction first");
+  closeDrawer();
+  await triggerChannelControl(cid, "pivot", { from_ep: fromEp, reason: fb });
+}
+
+function openKillDrawer(cid, renderedCount) {
+  const ch = getChannel(cid);
+  const warnHtml = renderedCount < 5
+    ? `<div class="ep-card" style="border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.08);margin-bottom:10px;">
+        <div style="font-size:12.5px;color:#FBBF24;font-weight:600;">Algorithm Note: Abhi sirf ${renderedCount} episodes hue hain (Shorts ko audience dhoondhne me 5–6 eps lagte hain). Phir bhi stop karna ho toh neeche confirm karo.</div>
+       </div>` : "";
+  openDrawer("Kill & Start New Season", `
+    ${warnHtml}
+    <label>Kyun band kar rahe ho? (AI ye lesson future seasons me yaad rakhega)</label>
+    <input id="kl_reason" placeholder="e.g. Weak hook / low retention" />
+    <label>Naye Season ka Custom Idea (Optional)</label>
+    <textarea id="kl_premise" placeholder="Blank chhod sakte ho — AI khud stronger concept choose karega"></textarea>
+    <button class="btn danger full" style="margin-top:14px;" onclick="submitKillNew('${cid}')">Archive Current & Plan New Season</button>
+  `);
+}
+
+async function submitKillNew(cid) {
+  const ch = getChannel(cid);
+  const reason = document.getElementById("kl_reason").value.trim() || "Stopped mid-season to pivot to stronger concept.";
+  const premise = document.getElementById("kl_premise").value.trim();
+  closeDrawer();
+  await dispatchWorkflow("plan_season.yml", {
+    channel_id: cid, category: ch.category, flavor: ch.flavor, mode: "deep", premise, kill_reason: reason
+  });
+}
+
+function openRecheckDrawer(seasonId, ep) {
+  openDrawer(`AI Recheck · Episode ${ep}`, `
+    <label>Is episode me kya improve / change karna hai?</label>
+    <textarea id="rc_fb" placeholder="e.g. Opening 3 seconds aur shocking banao, dialogue punchy karo..."></textarea>
+    <button class="btn accent full" style="margin-top:14px;" onclick="submitRecheck('${seasonId}', ${ep})">Run AI Recheck</button>
+  `);
+}
+
+async function submitRecheck(seasonId, ep) {
+  const fb = document.getElementById("rc_fb").value.trim() || "Sharpen hook and cliffhanger.";
+  closeDrawer();
+  await dispatchWorkflow("recheck_episode.yml", { season_id: seasonId, ep: String(ep), feedback: fb });
+}
+
 async function triggerChannelControl(cid, action, extra = {}) {
-  const ch = getSelectedChannel();
+  const ch = getChannel(cid);
   await dispatchWorkflow("channel_control.yml", {
     channel_id: cid,
-    action: action,
+    action,
     reason: extra.reason || "",
     from_ep: String(extra.from_ep || 1),
-    schedule_time_ist: extra.schedule_time_ist || document.getElementById("ch_time")?.value || ch.schedule_time_ist || "18:00",
+    schedule_time_ist: extra.schedule_time_ist || ch?.schedule_time_ist || "18:00",
     autopilot_enabled: extra.autopilot_enabled !== undefined ? String(extra.autopilot_enabled) : ""
   });
 }
 
-async function triggerRenderNext(seasonId) {
-  await dispatchWorkflow("render_episode.yml", { season_id: seasonId, ep: "0" });
-}
 async function triggerRenderEp(seasonId, ep) {
   await dispatchWorkflow("render_episode.yml", { season_id: seasonId, ep: String(ep) });
 }
@@ -932,29 +1116,282 @@ async function triggerCompileMovie(seasonId) {
   await dispatchWorkflow("compile_movie.yml", { season_id: seasonId });
 }
 
-async function promptRecheckEp(seasonId, ep) {
-  const fb = prompt(`EP ${ep} me kya change / better karna hai?`);
-  if (fb === null) return;
-  await dispatchWorkflow("recheck_episode.yml", { season_id: seasonId, ep: String(ep), feedback: fb || "Make the hook and cliffhanger sharper." });
+/* ================= SETTINGS GROUPED LIST & SEPARATE DRAWERS ================= */
+function renderSettingsList() {
+  const el = document.getElementById("settingsList");
+  if (!el) return;
+  const s = getSettings();
+  const gemN = (s.pools?.GEMINI_API_KEYS || []).length;
+  const groqN = (s.pools?.GROQ_API_KEYS || []).length;
+  const hfN = (s.pools?.HF_TOKENS || []).length;
+  const xaiN = (s.pools?.XAI_API_KEYS || []).length;
+
+  const chev = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>`;
+  const rows = [
+    {
+      fn: "openGithubDrawer()",
+      title: "GitHub Connection",
+      sub: s.repo ? s.repo : "Repo & PAT token",
+      badge: s.repo && s.pat ? `<span class="badge ok">Linked</span>` : `<span class="badge warn">Required</span>`,
+      ico: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>`
+    },
+    {
+      fn: "openTelegramDrawer()",
+      title: "Telegram Alerts",
+      sub: "Direct video & script delivery",
+      badge: s.tg_token && s.tg_chat ? `<span class="badge ok">Ready</span>` : `<span class="badge">Setup</span>`,
+      ico: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>`
+    },
+    {
+      fn: "openLlmDrawer()",
+      title: "AI Story & Voice Keys",
+      sub: "Gemini + Groq multi-key rotation",
+      badge: (gemN + groqN) ? `<span class="badge accent">${gemN + groqN} keys</span>` : `<span class="badge warn">Add</span>`,
+      ico: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><path d="M12 19v3"/></svg>`
+    },
+    {
+      fn: "openArtDrawer()",
+      title: "Anime Art Keys",
+      sub: "HuggingFace Flux + Cloudflare",
+      badge: (hfN || s.cf_tok) ? `<span class="badge accent">${hfN + (s.cf_tok ? 1 : 0)} keys</span>` : `<span class="badge">Free</span>`,
+      ico: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`
+    },
+    {
+      fn: "openUpgradeDrawer()",
+      title: "Optional Upgrade Keys",
+      sub: "xAI Grok & Paid Image API",
+      badge: (xaiN || s.paid_img) ? `<span class="badge accent">Active</span>` : `<span class="badge">Optional</span>`,
+      ico: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
+    },
+    {
+      fn: "triggerInstallApp()",
+      title: "Add to Home Screen",
+      sub: isStandalone() ? "Installed as Native App" : "Install full-screen mobile app",
+      badge: isStandalone() ? `<span class="badge ok">Installed</span>` : `<span class="badge">Install</span>`,
+      ico: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>`
+    }
+  ];
+
+  el.innerHTML = rows.map(r => `
+    <button class="set-row" onclick="${r.fn}">
+      <div class="set-left">
+        <div class="set-ico">${r.ico}</div>
+        <div>
+          <div class="set-title">${r.title}</div>
+          <div class="set-sub">${escapeHtml(r.sub)}</div>
+        </div>
+      </div>
+      <div class="set-right">${r.badge}${chev}</div>
+    </button>`).join("");
 }
 
-async function promptPivot(cid, nextEp) {
-  const fb = prompt(`Mid-Season Pivot (Ep ${nextEp}–30 rewrite hoga). Naya twist ya direction likho:`);
-  if (!fb) return;
-  await triggerChannelControl(cid, "pivot", { from_ep: nextEp, reason: fb });
+function poolFieldsHtml(poolKey, vals) {
+  const list = (vals && vals.length) ? vals : [""];
+  return `<div id="dr_pool_${poolKey}">` + list.map(v => `
+    <div class="key-row">
+      <input type="password" data-dr-pool="${poolKey}" value="${escapeAttr(v)}" placeholder="Paste key..." />
+      <button class="btn sec sm" type="button" onclick="this.parentElement.remove()">✕</button>
+    </div>`).join("") + `</div>
+    <button class="btn sec sm" type="button" onclick="addDrPoolRow('${poolKey}')">+ Add Key</button>`;
 }
 
-async function promptKillAndNew(cid, renderedCount) {
-  if (renderedCount < 5) {
-    const ok = confirm(`⚠️ Abhi sirf ${renderedCount} episodes hue hain (Shorts algorithm ko 5–6 eps lagte hain). Phir bhi band karke naya season plan karna hai?`);
-    if (!ok) return;
+function addDrPoolRow(poolKey) {
+  const wrap = document.getElementById(`dr_pool_${poolKey}`);
+  const row = document.createElement("div");
+  row.className = "key-row";
+  row.innerHTML = `<input type="password" data-dr-pool="${poolKey}" placeholder="Paste key..." />
+    <button class="btn sec sm" type="button" onclick="this.parentElement.remove()">✕</button>`;
+  wrap.appendChild(row);
+}
+
+function collectDrPool(poolKey) {
+  return Array.from(document.querySelectorAll(`[data-dr-pool="${poolKey}"]`)).map(i => i.value.trim()).filter(Boolean);
+}
+
+function openGithubDrawer() {
+  const s = getSettings();
+  openDrawer("GitHub Connection", `
+    <label>Repository (owner/repo)</label>
+    <input id="dg_repo" value="${escapeAttr(s.repo || '')}" placeholder="arpitiv/anime-studio" />
+    <div class="label-row">
+      <label>Personal Access Token (repo + workflow)</label>
+      <a class="ext-link" href="https://github.com/settings/tokens" target="_blank" rel="noopener">Get PAT ↗</a>
+    </div>
+    <input id="dg_pat" type="password" value="${escapeAttr(s.pat || '')}" placeholder="ghp_xxxxxxxxxxxx" />
+    <div class="muted" style="margin-top:8px;">PAT stays only on your device localStorage.</div>
+    <button class="btn accent full" style="margin-top:16px;" onclick="saveGithubDrawer()">Save & Connect</button>
+  `);
+}
+
+function saveGithubDrawer() {
+  putSettings({
+    repo: document.getElementById("dg_repo").value.trim(),
+    pat: document.getElementById("dg_pat").value.trim()
+  });
+  closeDrawer();
+  refreshAll(true);
+}
+
+function openTelegramDrawer() {
+  const s = getSettings();
+  openDrawer("Telegram Alerts", `
+    <div class="label-row">
+      <label>TELEGRAM_BOT_TOKEN</label>
+      <a class="ext-link" href="https://t.me/BotFather" target="_blank" rel="noopener">Open @BotFather ↗</a>
+    </div>
+    <input id="dt_tok" type="password" value="${escapeAttr(s.tg_token || '')}" placeholder="123456789:ABCdef..." />
+    <div class="label-row">
+      <label>TELEGRAM_CHAT_ID</label>
+      <a class="ext-link" href="https://t.me/userinfobot" target="_blank" rel="noopener">Get Chat ID ↗</a>
+    </div>
+    <input id="dt_chat" value="${escapeAttr(s.tg_chat || '')}" placeholder="e.g. 987654321" />
+    <div style="display:grid;gap:8px;margin-top:16px;">
+      <button class="btn sec full" onclick="saveAndTestTelegram()">Test Telegram Now</button>
+      <button class="btn accent full" onclick="saveTelegramDrawer()">Save Telegram</button>
+    </div>
+  `);
+}
+
+function saveTelegramDrawer() {
+  putSettings({
+    tg_token: document.getElementById("dt_tok").value.trim(),
+    tg_chat: document.getElementById("dt_chat").value.trim()
+  });
+  closeDrawer();
+  toast("Telegram saved — tap Sync Secrets");
+}
+
+async function saveAndTestTelegram() {
+  const tok = document.getElementById("dt_tok").value.trim();
+  const chat = document.getElementById("dt_chat").value.trim();
+  putSettings({ tg_token: tok, tg_chat: chat });
+  if (!tok || !chat) return toast("Enter both Bot Token & Chat ID");
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chat, text: "Anime Studio Connected! Daily episodes & season plans will arrive here." })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.description || "Telegram failed");
+    toast("Telegram Connected! Check your chat");
+  } catch (e) { toast("Failed: " + e.message, 4000); }
+}
+
+function openLlmDrawer() {
+  const s = getSettings();
+  openDrawer("AI Story & Voice Keys", `
+    <div class="label-row">
+      <label>Gemini API Keys (2–3 Gmail accounts)</label>
+      <a class="ext-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get Free Key ↗</a>
+    </div>
+    ${poolFieldsHtml("GEMINI_API_KEYS", s.pools?.GEMINI_API_KEYS)}
+    <div class="label-row" style="margin-top:18px;">
+      <label>Groq API Keys (Fast Backup LLM)</label>
+      <a class="ext-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Get Free Key ↗</a>
+    </div>
+    ${poolFieldsHtml("GROQ_API_KEYS", s.pools?.GROQ_API_KEYS)}
+    <button class="btn accent full" style="margin-top:18px;" onclick="saveLlmDrawer()">Save Keys</button>
+  `);
+}
+
+function saveLlmDrawer() {
+  const s = getSettings();
+  const pools = { ...(s.pools || {}), GEMINI_API_KEYS: collectDrPool("GEMINI_API_KEYS"), GROQ_API_KEYS: collectDrPool("GROQ_API_KEYS") };
+  putSettings({ pools });
+  closeDrawer();
+  toast("AI keys saved — tap Sync Secrets");
+}
+
+function openArtDrawer() {
+  const s = getSettings();
+  openDrawer("Anime Art Keys", `
+    <div class="label-row">
+      <label>HuggingFace Tokens (Free FLUX.1-schnell)</label>
+      <a class="ext-link" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Get Free Token ↗</a>
+    </div>
+    ${poolFieldsHtml("HF_TOKENS", s.pools?.HF_TOKENS)}
+    <div class="label-row" style="margin-top:18px;">
+      <label>Cloudflare Account ID (Optional Backup)</label>
+      <a class="ext-link" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Dashboard ↗</a>
+    </div>
+    <input id="da_cfid" value="${escapeAttr(s.cf_id || '')}" placeholder="Optional" />
+    <label>Cloudflare API Token (Optional)</label>
+    <input id="da_cftok" type="password" value="${escapeAttr(s.cf_tok || '')}" placeholder="Optional" />
+    <button class="btn accent full" style="margin-top:18px;" onclick="saveArtDrawer()">Save Art Keys</button>
+  `);
+}
+
+function saveArtDrawer() {
+  const s = getSettings();
+  const pools = { ...(s.pools || {}), HF_TOKENS: collectDrPool("HF_TOKENS") };
+  putSettings({
+    pools,
+    cf_id: document.getElementById("da_cfid").value.trim(),
+    cf_tok: document.getElementById("da_cftok").value.trim()
+  });
+  closeDrawer();
+  toast("Art keys saved — tap Sync Secrets");
+}
+
+function openUpgradeDrawer() {
+  const s = getSettings();
+  openDrawer("Optional Upgrade Keys", `
+    <div class="label-row">
+      <label>xAI / Grok Keys (Optional)</label>
+      <a class="ext-link" href="https://console.x.ai/" target="_blank" rel="noopener">xAI Console ↗</a>
+    </div>
+    ${poolFieldsHtml("XAI_API_KEYS", s.pools?.XAI_API_KEYS)}
+    <label style="margin-top:16px;">Paid Image API Key (Future 10/10 Upgrade)</label>
+    <input id="du_paid" type="password" value="${escapeAttr(s.paid_img || '')}" placeholder="Leave blank for 100% Free Flux mode" />
+    <button class="btn accent full" style="margin-top:18px;" onclick="saveUpgradeDrawer()">Save Upgrade Keys</button>
+  `);
+}
+
+function saveUpgradeDrawer() {
+  const s = getSettings();
+  const pools = { ...(s.pools || {}), XAI_API_KEYS: collectDrPool("XAI_API_KEYS") };
+  putSettings({ pools, paid_img: document.getElementById("du_paid").value.trim() });
+  closeDrawer();
+  toast("Saved");
+}
+
+async function syncAllSecretsToGitHub() {
+  const s = getSettings();
+  const log = document.getElementById("syncLog");
+  if (!s.repo || !s.pat) return openGithubDrawer();
+  log.textContent = "Encrypting with libsodium & syncing...";
+  try {
+    await sodium.ready;
+    const pk = await ghFetch("/actions/secrets/public-key");
+    const pubBytes = sodium.from_base64(pk.key, sodium.base64_variants.ORIGINAL);
+    const map = {
+      GEMINI_API_KEYS: (s.pools?.GEMINI_API_KEYS || []).join("\n"),
+      GROQ_API_KEYS: (s.pools?.GROQ_API_KEYS || []).join("\n"),
+      HF_TOKENS: (s.pools?.HF_TOKENS || []).join("\n"),
+      XAI_API_KEYS: (s.pools?.XAI_API_KEYS || []).join("\n"),
+      CF_ACCOUNT_ID: s.cf_id || "",
+      CF_API_TOKEN: s.cf_tok || "",
+      PAID_IMAGE_API_KEY: s.paid_img || "",
+      TELEGRAM_BOT_TOKEN: s.tg_token || "",
+      TELEGRAM_CHAT_ID: s.tg_chat || ""
+    };
+    let n = 0;
+    for (const [k, v] of Object.entries(map)) {
+      if (!v) continue;
+      const enc = sodium.to_base64(sodium.crypto_box_seal(sodium.from_string(v), pubBytes), sodium.base64_variants.ORIGINAL);
+      await ghFetch(`/actions/secrets/${k}`, { method: "PUT", body: JSON.stringify({ encrypted_value: enc, key_id: pk.key_id }) });
+      n++;
+    }
+    log.textContent = `Synced ${n} encrypted secrets to GitHub Actions!`;
+    toast(`${n} Secrets synced cleanly!`);
+  } catch (e) {
+    log.textContent = "Sync error: " + e.message;
+    toast(e.message, 4000);
   }
-  const reason = prompt("Is season ko kyun band kar rahe ho? (AI ye lesson yaad rakhega):") || "Low retention / pivoting to stronger hook.";
-  const premise = prompt("Naye season ka koi custom idea? (Blank chhod sakte ho):") || "";
-  await triggerPlanSeason(cid, "deep", { kill_reason: reason, premise });
 }
 
-/* ================= PER-CHANNEL AI SHOWRUNNER CHAT ================= */
+/* ================= AI SHOWRUNNER CHAT ================= */
 function getChatHistory(cid) {
   try { return JSON.parse(localStorage.getItem(`kuro_chat_${cid}`) || "[]"); } catch (e) { return []; }
 }
@@ -965,173 +1402,129 @@ function clearChannelChat(cid) {
   localStorage.removeItem(`kuro_chat_${cid}`);
   renderChatMessages(cid);
 }
-
 function parseActionCard(text) {
   const m = text.match(/<<<ACTION_CARD([\s\S]*?)ACTION_CARD>>>/);
   if (!m) return { clean: text, card: null };
-  const clean = text.replace(m[0], "").trim();
-  try {
-    return { clean, card: JSON.parse(m[1].trim()) };
-  } catch (e) {
-    return { clean: text, card: null };
-  }
+  try { return { clean: text.replace(m[0], "").trim(), card: JSON.parse(m[1].trim()) }; } catch (e) { return { clean: text, card: null }; }
 }
 
 function renderChatMessages(cid) {
-  const box = document.getElementById("chatBox");
+  const box = document.getElementById("chatMsgs");
   if (!box) return;
   const hist = getChatHistory(cid);
   if (!hist.length) {
-    box.innerHTML = `<div class="msg ai">Namaste! Main is channel ka AI Showrunner hoon. Story idea, views analysis, mid-season pivot, ya kill & new season — kuch bhi discuss karo. Jab final ho jaaye, main Approval Card bhej doonga — confirm dabate hi execute ho jaayega!</div>`;
+    box.innerHTML = `<div class="bubble ai">Namaste! Main is channel ka AI Showrunner hoon. Story idea, views analysis, pivot, ya naya season — kuch bhi discuss karo. Final hote hi Approval Card bhej doonga!</div>`;
     return;
   }
   box.innerHTML = hist.map((m, idx) => {
-    if (m.role === "user") {
-      return `<div class="msg user">${escapeHtml(m.text)}</div>`;
-    }
+    if (m.role === "user") return `<div class="bubble user">${escapeHtml(m.text)}</div>`;
     const { clean, card } = parseActionCard(m.text);
-    let cardHtml = "";
+    let cHtml = "";
     if (card) {
-      const executed = m.executed ? `<span class="pill ok">✅ EXECUTED</span>` : `
-        <div class="row">
-          <button class="ok sm" onclick="executeApprovalCard('${cid}', ${idx})">✅ Approve & Execute</button>
-          <button class="sec sm" onclick="rejectApprovalCard('${cid}', ${idx})">✏️ Discuss More</button>
-        </div>`;
-      cardHtml = `
-        <div class="approval-card">
-          <div class="ac-title">⚡ APPROVAL REQUIRED · ${escapeHtml(card.action || "ACTION")}</div>
-          <div class="ac-body">${escapeHtml(card.summary || JSON.stringify(card.params || {}))}</div>
-          ${executed}
-        </div>`;
+      cHtml = `<div class="approval-card">
+        <div class="approval-title">APPROVAL · ${escapeHtml(card.action || "ACTION")}</div>
+        <div class="approval-body">${escapeHtml(card.summary || "")}</div>
+        ${m.executed ? `<span class="badge ok">Executed</span>` : `
+          <div class="row">
+            <button class="btn ok sm" onclick="executeApprovalCard('${cid}', ${idx})">Approve & Execute</button>
+            <button class="btn sec sm" onclick="rejectApprovalCard()">Discuss More</button>
+          </div>`}
+      </div>`;
     }
-    return `<div class="msg ai">${escapeHtml(clean)}${cardHtml}</div>`;
+    return `<div class="bubble ai">${escapeHtml(clean)}${cHtml}</div>`;
   }).join("");
   box.scrollTop = box.scrollHeight;
 }
 
-function sendQuickChat(text) {
+function sendQuickChat(t) {
   const inp = document.getElementById("chatInput");
   if (!inp) return;
-  inp.value = text;
+  inp.value = t;
   sendChannelChat();
 }
 
-async function callBrowserLLM(systemPrompt, messages) {
+async function callBrowserLLM(sysPrompt, msgs) {
   const s = getSettings();
-  const gemKeys = (s.pools && s.pools.GEMINI_API_KEYS) || [];
-  const groqKeys = (s.pools && s.pools.GROQ_API_KEYS) || [];
-
-  for (const key of gemKeys) {
+  for (const key of (s.pools?.GEMINI_API_KEYS || [])) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
-      const contents = messages.map(m => ({
-        role: m.role === "user" ? "user" : "model",
-        parts: [{ text: m.text }]
-      }));
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: msgs.map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] })),
           generationConfig: { temperature: 0.65, maxOutputTokens: 1024 }
         })
       });
       if (!res.ok) continue;
-      const d = await res.json();
-      const out = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const out = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (out) return out;
     } catch (e) {}
   }
-
-  for (const key of groqKeys) {
+  for (const key of (s.pools?.GROQ_API_KEYS || [])) {
     try {
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+        method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
         body: JSON.stringify({
           model: "llama-3.3-70b-versatile",
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...messages.map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }))
-          ],
+          messages: [{ role: "system", content: sysPrompt }, ...msgs.map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }))],
           temperature: 0.65
         })
       });
       if (!res.ok) continue;
-      const d = await res.json();
-      const out = d?.choices?.[0]?.message?.content;
+      const out = (await res.json())?.choices?.[0]?.message?.content;
       if (out) return out;
     } catch (e) {}
   }
-  throw new Error("Settings me kam se kam 1 Gemini ya Groq API key add karo!");
+  throw new Error("Add at least 1 Gemini or Groq key in Settings!");
 }
 
 async function sendChannelChat() {
-  const ch = getSelectedChannel();
+  const ch = getChannel(STATE.openChannelId);
   const inp = document.getElementById("chatInput");
   const btn = document.getElementById("chatSendBtn");
   const text = (inp.value || "").trim();
   if (!text || !ch) return;
-
   const hist = getChatHistory(ch.id);
   hist.push({ role: "user", text });
   saveChatHistory(ch.id, hist);
   inp.value = "";
   renderChatMessages(ch.id);
-
-  btn.disabled = true;
-  btn.textContent = "...";
+  btn.disabled = true; btn.textContent = "...";
   try {
     const eps = getRenderedEps(ch.active_series_id);
     const bible = ch.active_series_id ? STATE.bibles[ch.active_series_id] : null;
-    const sysPrompt = `You are the AI Anime Showrunner for ${ch.name} (${ch.id}). Speak natural crisp Hinglish like a sharp creative partner.
-Current Channel Context:
-- Category: ${ch.category} | Flavor: ${ch.flavor}
-- Status: ${ch.status} | Autopilot: ${ch.autopilot_enabled} | Daily Schedule: ${ch.schedule_time_ist} IST
-- Active Season: ${ch.active_series_title || "None"} (${eps.length}/30 episodes rendered, bible_approved=${ch.bible_approved})
-- Logline: ${bible?.logline || "None"}
-- Archived Past Seasons: ${JSON.stringify((ch.archived_series || []).slice(-3))}
-
-RULES:
-1. If user asks to kill a season when rendered episodes < 5, gently warn that YouTube Shorts algorithm needs 5-6 episodes to find audience, BUT still offer the approval card if they insist.
-2. Whenever the user is ready to execute an action (plan new season, kill & replan, pivot remaining episodes, finalize & activate autopilot, render an episode, change schedule, or pause/archive), append ONE structured approval card at the very end in this EXACT format:
+    const sysPrompt = `You are the AI Anime Showrunner for ${ch.name} (${ch.id}). Reply in crisp natural Hinglish.
+Context: Category=${ch.category}, Flavor=${ch.flavor}, Status=${ch.status}, Schedule=${ch.schedule_time_ist} IST, Active=${ch.active_series_title || "None"} (${eps.length}/30 eps, approved=${ch.bible_approved}). Logline=${bible?.logline || "None"}.
+If user wants to kill before Ep 5, gently warn Shorts needs 5-6 eps, but still offer approval card if they insist.
+When proposing an action, append ONE block at the end:
 <<<ACTION_CARD
-{"action":"DEEP_PLAN_SEASON|KILL_AND_REPLAN|PIVOT_EPISODES|APPROVE_AND_ACTIVATE|RENDER_EPISODE|SET_SCHEDULE|PAUSE_CHANNEL|ARCHIVE_SEASON","summary":"Clear 1-2 line Hinglish summary of what will execute","params":{"category":"${ch.category}","flavor":"${ch.flavor}","premise":"","reason":"","from_ep":${eps.length + 1},"ep":${eps.length + 1},"schedule_time_ist":"${ch.schedule_time_ist}"}}
-ACTION_CARD>>>
-Only include ACTION_CARD when proposing an executable action.`;
-
+{"action":"DEEP_PLAN_SEASON|KILL_AND_REPLAN|PIVOT_EPISODES|APPROVE_AND_ACTIVATE|RENDER_EPISODE|SET_SCHEDULE|PAUSE_CHANNEL|ARCHIVE_SEASON","summary":"1-2 line Hinglish summary","params":{"category":"${ch.category}","flavor":"${ch.flavor}","premise":"","reason":"","from_ep":${eps.length+1},"ep":${eps.length+1},"schedule_time_ist":"${ch.schedule_time_ist}"}}
+ACTION_CARD>>>`;
     const reply = await callBrowserLLM(sysPrompt, hist.slice(-12));
     hist.push({ role: "ai", text: reply });
     saveChatHistory(ch.id, hist);
     renderChatMessages(ch.id);
-  } catch (e) {
-    toast("❌ AI Chat Error: " + e.message, 4500);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Send ➤";
-  }
+  } catch (e) { toast(e.message, 4000); }
+  finally { btn.disabled = false; btn.textContent = "Send"; }
 }
 
-async function executeApprovalCard(cid, msgIdx) {
-  const ch = getSelectedChannel();
+async function executeApprovalCard(cid, idx) {
+  const ch = getChannel(cid);
   const hist = getChatHistory(cid);
-  const msg = hist[msgIdx];
-  if (!msg) return;
-  const { card } = parseActionCard(msg.text);
+  const { card } = parseActionCard(hist[idx]?.text || "");
   if (!card) return;
   const p = card.params || {};
   try {
     if (card.action === "DEEP_PLAN_SEASON") {
-      await triggerPlanSeason(cid, "deep", { category: p.category, flavor: p.flavor, premise: p.premise || "" });
+      await dispatchWorkflow("plan_season.yml", { channel_id: cid, category: p.category || ch.category, flavor: p.flavor || ch.flavor, mode: "deep", premise: p.premise || "", kill_reason: "" });
     } else if (card.action === "KILL_AND_REPLAN") {
-      await triggerPlanSeason(cid, "deep", { category: p.category || ch.category, flavor: p.flavor || ch.flavor, premise: p.premise || "", kill_reason: p.reason || "Killed via AI Showrunner Chat" });
+      await dispatchWorkflow("plan_season.yml", { channel_id: cid, category: p.category || ch.category, flavor: p.flavor || ch.flavor, mode: "deep", premise: p.premise || "", kill_reason: p.reason || "Killed via AI Chat" });
     } else if (card.action === "PIVOT_EPISODES") {
       await triggerChannelControl(cid, "pivot", { from_ep: p.from_ep || 1, reason: p.reason || card.summary });
     } else if (card.action === "APPROVE_AND_ACTIVATE") {
       await triggerChannelControl(cid, "approve_and_activate", { schedule_time_ist: p.schedule_time_ist || ch.schedule_time_ist });
     } else if (card.action === "RENDER_EPISODE") {
-      if (!ch.active_series_id) throw new Error("No active season to render!");
+      if (!ch.active_series_id) throw new Error("No active season");
       await triggerRenderEp(ch.active_series_id, p.ep || 0);
     } else if (card.action === "SET_SCHEDULE") {
       await triggerChannelControl(cid, "update_schedule", { schedule_time_ist: p.schedule_time_ist || ch.schedule_time_ist, autopilot_enabled: true });
@@ -1139,44 +1532,34 @@ async function executeApprovalCard(cid, msgIdx) {
       await triggerChannelControl(cid, "pause");
     } else if (card.action === "ARCHIVE_SEASON") {
       await triggerChannelControl(cid, "archive", { reason: p.reason || "Archived via AI Chat" });
-    } else {
-      throw new Error("Unknown action: " + card.action);
     }
-    hist[msgIdx].executed = true;
+    hist[idx].executed = true;
     saveChatHistory(cid, hist);
     renderChatMessages(cid);
-  } catch (e) {
-    toast("❌ Execution Failed: " + e.message, 4500);
-  }
+  } catch (e) { toast(e.message, 4000); }
 }
 
-function rejectApprovalCard(cid, msgIdx) {
+function rejectApprovalCard() {
   const inp = document.getElementById("chatInput");
-  if (inp) {
-    inp.value = "Isme thoda change karna hai: ";
-    inp.focus();
-  }
+  if (inp) { inp.value = "Isme change karna hai: "; inp.focus(); }
 }
 
 /* ================= CLOCK & BOOT ================= */
 function updateISTClock() {
   const now = new Date();
   const ist = new Date(now.getTime() + (now.getTimezoneOffset() + 330) * 60000);
-  const hh = String(ist.getHours()).padStart(2, "0");
-  const mm = String(ist.getMinutes()).padStart(2, "0");
   const el = document.getElementById("istClock");
-  if (el) el.textContent = `IST ${hh}:${mm}`;
-  if (STATE.activeRun && STATE.activeRun.status !== "completed") {
-    renderTracker();
-  }
+  if (el) el.textContent = `IST ${String(ist.getHours()).padStart(2,"0")}:${String(ist.getMinutes()).padStart(2,"0")}`;
+  if (STATE.activeRun && STATE.activeRun.status !== "completed") renderTracker();
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  renderSettingsUI();
+  updateInstallBanner();
+  renderSettingsList();
   refreshAll(false);
   updateISTClock();
-  STATE.timerInterval = setInterval(updateISTClock, 1000);
-  STATE.pollInterval = setInterval(pollActiveRuns, 10000);
+  setInterval(updateISTClock, 1000);
+  setInterval(pollActiveRuns, 10000);
 });
 </script>
 </body>
