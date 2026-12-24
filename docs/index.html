@@ -673,7 +673,7 @@ function getStagesForWorkflow(name) {
   if (n.includes("plan")) return ["Concept Battle", "Character DNA", "3-Act Arc", "30-Ep Expansion", "Critic Audit"];
   if (n.includes("control") || n.includes("pivot")) return ["Load State", "AI Rewrite", "Save & Alert"];
   if (n.includes("movie") || n.includes("compile")) return ["Fetch 16:9", "Stitch", "Audio Master", "Upload Movie"];
-  return ["Storyboard", "12 Panels", "2-Speaker Dub", "9:16 + 16:9 VFX", "Release & Alert"];
+  return ["Storyboard", "20 Panels", "2-Speaker Dub", "9:16 + 16:9 VFX", "Release & Alert"];
 }
 
 function startOptimisticTracker(wfName, inputs) {
@@ -1154,8 +1154,8 @@ function renderSettingsList() {
     {
       fn: "openArtDrawer()",
       title: "Anime Art Keys",
-      sub: "HuggingFace Flux + Cloudflare",
-      badge: (hfN || s.cf_tok) ? `<span class="badge accent">${hfN + (s.cf_tok ? 1 : 0)} keys</span>` : `<span class="badge">Free</span>`,
+      sub: "Cloudflare FLUX Multi-Account (+ Backup)",
+      badge: ((s.cf_accounts?.length || (s.cf_tok ? 1 : 0)) + hfN) ? `<span class="badge accent">${(s.cf_accounts?.length || (s.cf_tok ? 1 : 0)) + hfN} active</span>` : `<span class="badge warn">Add CF</span>`,
       ico: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`
     },
     {
@@ -1305,21 +1305,46 @@ function saveLlmDrawer() {
   toast("AI keys saved — tap Sync Secrets");
 }
 
+function cfAccountRowHtml(acc = "", tok = "") {
+  return `<div class="ep-card" data-cf-pair style="padding:10px;margin-bottom:8px;">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+      <span style="font-size:11.5px;font-weight:700;color:var(--muted);">Cloudflare Account</span>
+      <button class="btn sec sm" type="button" onclick="this.closest('[data-cf-pair]').remove()">Remove</button>
+    </div>
+    <input data-cf-acc value="${escapeAttr(acc)}" placeholder="Cloudflare Account ID" style="margin-bottom:6px;font-family:ui-monospace,monospace;font-size:12px;" />
+    <input data-cf-tok type="password" value="${escapeAttr(tok)}" placeholder="Cloudflare Workers AI API Token" style="font-family:ui-monospace,monospace;font-size:12px;" />
+  </div>`;
+}
+
+function addCfAccountRow() {
+  const wrap = document.getElementById("dr_cf_list");
+  if (!wrap) return;
+  const tmp = document.createElement("div");
+  tmp.innerHTML = cfAccountRowHtml("", "");
+  wrap.appendChild(tmp.firstElementChild);
+}
+
 function openArtDrawer() {
   const s = getSettings();
+  let cfList = Array.isArray(s.cf_accounts) && s.cf_accounts.length
+    ? s.cf_accounts
+    : (s.cf_id || s.cf_tok ? [{ acc: s.cf_id || "", tok: s.cf_tok || "" }] : [{ acc: "", tok: "" }]);
   openDrawer("Anime Art Keys", `
     <div class="label-row">
-      <label>HuggingFace Tokens (Free FLUX.1-schnell)</label>
-      <a class="ext-link" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Get Free Token ↗</a>
+      <label>Cloudflare Workers AI (Primary Free FLUX · 6 Steps · 20/Ep)</label>
+      <a class="ext-link" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Get Free Account ↗</a>
+    </div>
+    <div class="muted" style="font-size:11.5px;margin-bottom:8px;">
+      2–3 free Cloudflare accounts (apna + bhai ka) add karo → roz ~120–150 high-quality FLUX images ₹0 me!
+    </div>
+    <div id="dr_cf_list">${cfList.map(c => cfAccountRowHtml(c.acc, c.tok)).join("")}</div>
+    <button class="btn sec sm" type="button" onclick="addCfAccountRow()">+ Add Cloudflare Account</button>
+
+    <div class="label-row" style="margin-top:18px;">
+      <label>HuggingFace Tokens (Optional Paid/PRO Backup)</label>
+      <a class="ext-link" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Tokens ↗</a>
     </div>
     ${poolFieldsHtml("HF_TOKENS", s.pools?.HF_TOKENS)}
-    <div class="label-row" style="margin-top:18px;">
-      <label>Cloudflare Account ID (Optional Backup)</label>
-      <a class="ext-link" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Dashboard ↗</a>
-    </div>
-    <input id="da_cfid" value="${escapeAttr(s.cf_id || '')}" placeholder="Optional" />
-    <label>Cloudflare API Token (Optional)</label>
-    <input id="da_cftok" type="password" value="${escapeAttr(s.cf_tok || '')}" placeholder="Optional" />
     <button class="btn accent full" style="margin-top:18px;" onclick="saveArtDrawer()">Save Art Keys</button>
   `);
 }
@@ -1327,13 +1352,18 @@ function openArtDrawer() {
 function saveArtDrawer() {
   const s = getSettings();
   const pools = { ...(s.pools || {}), HF_TOKENS: collectDrPool("HF_TOKENS") };
+  const cf_accounts = Array.from(document.querySelectorAll("[data-cf-pair]")).map(el => ({
+    acc: (el.querySelector("[data-cf-acc]")?.value || "").trim(),
+    tok: (el.querySelector("[data-cf-tok]")?.value || "").trim()
+  })).filter(c => c.acc && c.tok);
   putSettings({
     pools,
-    cf_id: document.getElementById("da_cfid").value.trim(),
-    cf_tok: document.getElementById("da_cftok").value.trim()
+    cf_accounts,
+    cf_id: cf_accounts[0]?.acc || "",
+    cf_tok: cf_accounts[0]?.tok || ""
   });
   closeDrawer();
-  toast("Art keys saved — tap Sync Secrets");
+  toast(`${cf_accounts.length} Cloudflare account(s) saved — tap Sync Secrets`);
 }
 
 function openUpgradeDrawer() {
@@ -1372,8 +1402,9 @@ async function syncAllSecretsToGitHub() {
       GROQ_API_KEYS: (s.pools?.GROQ_API_KEYS || []).join("\n"),
       HF_TOKENS: (s.pools?.HF_TOKENS || []).join("\n"),
       XAI_API_KEYS: (s.pools?.XAI_API_KEYS || []).join("\n"),
-      CF_ACCOUNT_ID: s.cf_id || "",
-      CF_API_TOKEN: s.cf_tok || "",
+      CF_ACCOUNTS: (s.cf_accounts || []).map(c => `${c.acc}:${c.tok}`).join("\n"),
+      CF_ACCOUNT_ID: s.cf_accounts?.[0]?.acc || s.cf_id || "",
+      CF_API_TOKEN: s.cf_accounts?.[0]?.tok || s.cf_tok || "",
       PAID_IMAGE_API_KEY: s.paid_img || "",
       TELEGRAM_BOT_TOKEN: s.tg_token || "",
       TELEGRAM_CHAT_ID: s.tg_chat || ""

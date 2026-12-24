@@ -624,11 +624,22 @@ Return strict JSON:
       "focus_char": "A or B or BOTH",
       "prompt": "Detailed 1:1 square anime visual prompt incorporating frozen visual_dna + category art_style, centered composition, zero text, zero watermark"
     }}
+  ],
+  "cuts": [
+    {{
+      "panel": "p1",
+      "mode": "zoom_in / zoom_out / pan_lr / pan_rl",
+      "fx": "normal / shake / chroma / twist_shock",
+      "speaker": "{char_a['name']}",
+      "subtitle": "Short punchy Hinglish subtitle line (3-8 words)"
+    }}
   ]
 }}
-IMPORTANT: "panels" MUST contain 12 distinct high-drama visual panels (p1 through p12).
+IMPORTANT:
+- "panels" MUST contain EXACTLY 20 distinct, non-repeating high-drama visual panels (p1 through p20) so a brand-new photo appears every 2-3 seconds!
+- "cuts" MUST contain EXACTLY 20 cuts (one per panel p1..p20 in order), with the final cut (p20) using fx="twist_shock".
 """
-    sb = call_llm_json(sys_prompt, user_prompt, temperature=0.55, max_tokens=6000)
+    sb = call_llm_json(sys_prompt, user_prompt, temperature=0.55, max_tokens=8192)
     sb["season_id"] = season_id
     sb["season_title"] = bible.get("title", season_id)
     sb["category"] = bible.get("category", "action_romance")

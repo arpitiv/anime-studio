@@ -294,7 +294,7 @@ def render_episode_dual(storyboard: dict, panel_paths: dict, act1_wav: str, act2
     fx_mode = cat["fx_mode"]
     spk_colors = cat["speaker_colors"]
     speaker_a = storyboard.get("char_a", {}).get("name", "KAEL")
-    season_title = storyboard.get("season_title", "KURO ANIME")
+    season_title = storyboard.get("season_title", "ANIME STUDIO")
     ep_num = int(storyboard.get("ep", 1))
     cta = storyboard.get("comment_cta", f"Comment 'EP {ep_num+1}' for the next twist!")
 

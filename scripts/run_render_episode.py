@@ -43,11 +43,11 @@ def main():
     work_dir = os.path.join(root, "_work", f"{args.season_id}_ep{ep_num:02d}")
     os.makedirs(work_dir, exist_ok=True)
 
-    # 1. Generate 12 Option A Square Master Panels (1024x1024) with deterministic Character Seeds
+    # 1. Generate 20 Option A Square Master Panels (1 new photo every 2-3s) (1024x1024) with deterministic Character Seeds
     char_a_seed = int(sb.get("char_a", {}).get("seed", 424242))
     char_b_seed = int(sb.get("char_b", {}).get("seed", 848484))
     panel_paths = {}
-    for idx, panel in enumerate(sb.get("panels", [])[:12], start=1):
+    for idx, panel in enumerate(sb.get("panels", [])[:20], start=1):
         pid = panel.get("id") or f"p{idx}"
         focus = (panel.get("focus_char") or "A").upper()
         base_seed = char_b_seed if focus == "B" else char_a_seed

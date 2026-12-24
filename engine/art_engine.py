@@ -1,4 +1,4 @@
-"""Option A Square Master (1024x1024) Image Engine with Multi-Key Waterfall & Character Seed Lock."""
+"""Option A Square Master (1024x1024) Image Engine with Multi-Account Cloudflare FLUX Pool & Character Seed Lock."""
 import os
 import io
 import time
@@ -9,8 +9,31 @@ from PIL import Image, ImageDraw
 from engine.key_pool import HF_POOL, PAID_IMG_POOL
 
 
+def _load_cf_accounts() -> list[tuple[str, str]]:
+    """Loads multi-account Cloudflare pairs from CF_ACCOUNTS (account_id:api_token per line) + single CF_ACCOUNT_ID/CF_API_TOKEN."""
+    pairs: list[tuple[str, str]] = []
+    raw_pool = os.environ.get("CF_ACCOUNTS", "").strip()
+    if raw_pool:
+        for line in raw_pool.replace(",", "\n").splitlines():
+            line = line.strip()
+            if ":" in line:
+                acc, tok = line.split(":", 1)
+                acc, tok = acc.strip(), tok.strip()
+                if acc and tok:
+                    pairs.append((acc, tok))
+    single_acc = os.environ.get("CF_ACCOUNT_ID", "").strip()
+    single_tok = os.environ.get("CF_API_TOKEN", "").strip()
+    if single_acc and single_tok and (single_acc, single_tok) not in pairs:
+        pairs.append((single_acc, single_tok))
+    return pairs
+
+
+_CF_ACCOUNTS = _load_cf_accounts()
+_CF_IDX = 0
+
+
 def _try_paid_gemini_image(prompt: str) -> bytes | None:
-    """Optional paid/billing-enabled Gemini Imagen / Flash Image key if user adds one later."""
+    """Optional paid/billing-enabled Gemini Imagen key if user adds one later."""
     for pos, key in PAID_IMG_POOL.iter_keys():
         url = f"https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key={key}"
         payload = {"instances": [{"prompt": prompt}], "parameters": {"sampleCount": 1, "aspectRatio": "1:1"}}
@@ -23,6 +46,38 @@ def _try_paid_gemini_image(prompt: str) -> bytes | None:
                 PAID_IMG_POOL.advance(pos)
         except Exception as exc:
             print(f"[Art/PaidImg] err: {exc}")
+    return None
+
+
+def _try_cloudflare_flux(prompt: str, seed: int) -> bytes | None:
+    """Primary ₹0 High-Quality Engine: Rotates across all configured Cloudflare Workers AI accounts (FLUX.1-schnell, max steps=6)."""
+    global _CF_IDX
+    if not _CF_ACCOUNTS:
+        return None
+    n = len(_CF_ACCOUNTS)
+    for attempt in range(n):
+        pos = (_CF_IDX + attempt) % n
+        acc, tok = _CF_ACCOUNTS[pos]
+        url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+        headers = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
+        try:
+            r = requests.post(
+                url,
+                headers=headers,
+                json={"prompt": prompt, "steps": 6, "seed": seed},
+                timeout=90,
+            )
+            if r.status_code == 200:
+                data = r.json()
+                if data.get("result", {}).get("image"):
+                    _CF_IDX = (pos + 1) % n  # Round-robin across accounts to spread daily 10k neurons evenly
+                    return base64.b64decode(data["result"]["image"])
+            print(f"[Art/CF[{pos}]] HTTP {r.status_code}, rotating to next Cloudflare account...")
+            if r.status_code in (402, 403, 429, 503):
+                _CF_IDX = (pos + 1) % n
+                time.sleep(1.0)
+        except Exception as exc:
+            print(f"[Art/CF[{pos}]] err: {exc}")
     return None
 
 
@@ -45,24 +100,6 @@ def _try_hf_flux(prompt: str, seed: int) -> bytes | None:
                     break
             except Exception as exc:
                 print(f"[Art/HF[{pos}]] err: {exc}")
-    return None
-
-
-def _try_cloudflare_flux(prompt: str, seed: int) -> bytes | None:
-    acc = os.environ.get("CF_ACCOUNT_ID", "").strip()
-    tok = os.environ.get("CF_API_TOKEN", "").strip()
-    if not acc or not tok:
-        return None
-    url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/@cf/black-forest-labs/flux-1-schnell"
-    headers = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
-    try:
-        r = requests.post(url, headers=headers, json={"prompt": prompt, "steps": 6, "seed": seed}, timeout=90)
-        if r.status_code == 200:
-            data = r.json()
-            if data.get("result", {}).get("image"):
-                return base64.b64decode(data["result"]["image"])
-    except Exception as exc:
-        print(f"[Art/CF] err: {exc}")
     return None
 
 
@@ -90,14 +127,14 @@ def _stylized_fallback(out_path: str, accent_rgb: list[int]):
 
 
 def generate_square_panel(prompt: str, out_path: str, seed: int = 424242, accent_rgb: list[int] | None = None) -> str:
-    """Generates a 1024x1024 Option A Square Master panel using the ₹0 multi-key waterfall."""
+    """Generates a 1024x1024 Option A Square Master panel: Paid -> Cloudflare Multi-Account FLUX (steps=6) -> HF -> Pollinations."""
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     accent = accent_rgb or [235, 45, 75]
 
     raw = (
         _try_paid_gemini_image(prompt)
-        or _try_hf_flux(prompt, seed)
         or _try_cloudflare_flux(prompt, seed)
+        or _try_hf_flux(prompt, seed)
         or _try_pollinations_flux(prompt, seed)
     )
     if raw:
