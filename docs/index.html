@@ -1117,8 +1117,11 @@ async function triggerChannelControl(cid, action, extra = {}) {
   });
 }
 
-async function triggerRenderEp(seasonId, ep) {
-  await dispatchWorkflow("render_episode.yml", { season_id: seasonId, ep: String(ep) });
+async function triggerRenderEp(seasonId, ep, count = 1) {
+  await dispatchWorkflow("render_episode.yml", { season_id: seasonId, ep: String(ep), count: String(count) });
+}
+async function triggerBatchRender(seasonId, count = 3) {
+  await triggerRenderEp(seasonId, 0, count);
 }
 async function triggerCompileMovie(seasonId) {
   await dispatchWorkflow("compile_movie.yml", { season_id: seasonId });

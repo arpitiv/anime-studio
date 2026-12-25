@@ -19,7 +19,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--season-id", required=True)
     ap.add_argument("--ep", type=int, default=0, help="0 = auto-pick next unrendered episode")
+    ap.add_argument("--count", type=int, default=1, help="Batch ahead-render count (1-5)")
     args = ap.parse_args()
+    if args.count > 1:
+        import subprocess
+        n_batch = max(1, min(5, int(args.count)))
+        for step in range(n_batch):
+            ep_arg = str(args.ep + step) if args.ep > 0 else "0"
+            print(f"[Batch Render {step+1}/{n_batch}] season={args.season_id} ep={ep_arg}")
+            r = subprocess.run([sys.executable, __file__, "--season-id", args.season_id, "--ep", ep_arg, "--count", "1"])
+            if r.returncode != 0:
+                raise SystemExit(r.returncode)
+        return
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     data_dir = os.path.join(root, "data")
@@ -47,7 +58,7 @@ def main():
     char_a_seed = int(sb.get("char_a", {}).get("seed", 424242))
     char_b_seed = int(sb.get("char_b", {}).get("seed", 848484))
     panel_paths = {}
-    for idx, panel in enumerate(sb.get("panels", [])[:20], start=1):
+    for idx, panel in enumerate(sb.get("panels", [])[:28], start=1):
         pid = panel.get("id") or f"p{idx}"
         focus = (panel.get("focus_char") or "A").upper()
         base_seed = char_b_seed if focus == "B" else char_a_seed
