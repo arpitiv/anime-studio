@@ -251,8 +251,10 @@
   }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
   textarea { resize: vertical; min-height: 78px; }
-  .key-row { display: flex; gap: 6px; margin-bottom: 7px; }
-  .key-row input { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .key-row { background: var(--card, #F8FAFC); border: 1px solid var(--border, #E2E8F0); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+  .key-row-top { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .key-row-top input { flex: 1; font-size: 12px; }
+  .key-row input[type="password"] { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 
   /* ROCK-SOLID SINGLE-CONTROLLER BOTTOM SHEET DRAWER */
   .drawer-backdrop {
@@ -449,8 +451,12 @@ let STATE = {
 
 /* ================= PWA INSTALL & SERVICE WORKER ================= */
 if ("serviceWorker" in navigator) {
+  let _aswReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!_aswReloaded) { _aswReloaded = true; window.location.reload(); }
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js").then(reg => reg.update().catch(() => {})).catch(() => {});
   });
 }
 
@@ -1187,27 +1193,49 @@ function renderSettingsList() {
     </button>`).join("");
 }
 
-function poolFieldsHtml(poolKey, vals) {
+function poolFieldsHtml(poolKey, vals, labels = []) {
   const list = (vals && vals.length) ? vals : [""];
-  return `<div id="dr_pool_${poolKey}">` + list.map(v => `
-    <div class="key-row">
+  return `<div id="dr_pool_${poolKey}">` + list.map((v, idx) => `
+    <div class="key-row" data-dr-row="${poolKey}">
+      <div class="key-row-top">
+        <input type="text" data-dr-label="${poolKey}" value="${escapeAttr((labels && labels[idx]) || "")}" placeholder="Account / Gmail label #${idx + 1} (optional)" />
+        <button class="btn sec sm" type="button" onclick="this.closest('[data-dr-row]').remove()">✕</button>
+      </div>
       <input type="password" data-dr-pool="${poolKey}" value="${escapeAttr(v)}" placeholder="Paste key..." />
-      <button class="btn sec sm" type="button" onclick="this.parentElement.remove()">✕</button>
     </div>`).join("") + `</div>
     <button class="btn sec sm" type="button" onclick="addDrPoolRow('${poolKey}')">+ Add Key</button>`;
 }
 
 function addDrPoolRow(poolKey) {
   const wrap = document.getElementById(`dr_pool_${poolKey}`);
+  const n = wrap.children.length + 1;
   const row = document.createElement("div");
   row.className = "key-row";
-  row.innerHTML = `<input type="password" data-dr-pool="${poolKey}" placeholder="Paste key..." />
-    <button class="btn sec sm" type="button" onclick="this.parentElement.remove()">✕</button>`;
+  row.setAttribute("data-dr-row", poolKey);
+  row.innerHTML = `<div class="key-row-top">
+      <input type="text" data-dr-label="${poolKey}" placeholder="Account / Gmail label #${n} (optional)" />
+      <button class="btn sec sm" type="button" onclick="this.closest('[data-dr-row]').remove()">✕</button>
+    </div>
+    <input type="password" data-dr-pool="${poolKey}" placeholder="Paste key..." />`;
   wrap.appendChild(row);
 }
 
+function collectDrPoolWithLabels(poolKey) {
+  const keys = [];
+  const labels = [];
+  document.querySelectorAll(`[data-dr-row="${poolKey}"]`).forEach(row => {
+    const val = (row.querySelector(`[data-dr-pool="${poolKey}"]`)?.value || "").trim();
+    const lbl = (row.querySelector(`[data-dr-label="${poolKey}"]`)?.value || "").trim();
+    if (val) {
+      keys.push(val);
+      labels.push(lbl);
+    }
+  });
+  return { keys, labels };
+}
+
 function collectDrPool(poolKey) {
-  return Array.from(document.querySelectorAll(`[data-dr-pool="${poolKey}"]`)).map(i => i.value.trim()).filter(Boolean);
+  return collectDrPoolWithLabels(poolKey).keys;
 }
 
 function openGithubDrawer() {
@@ -1287,28 +1315,32 @@ function openLlmDrawer() {
       <label>Gemini API Keys (2–3 Gmail accounts)</label>
       <a class="ext-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get Free Key ↗</a>
     </div>
-    ${poolFieldsHtml("GEMINI_API_KEYS", s.pools?.GEMINI_API_KEYS)}
+    ${poolFieldsHtml("GEMINI_API_KEYS", s.pools?.GEMINI_API_KEYS, s.pool_labels?.GEMINI_API_KEYS)}
     <div class="label-row" style="margin-top:18px;">
       <label>Groq API Keys (Fast Backup LLM)</label>
       <a class="ext-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Get Free Key ↗</a>
     </div>
-    ${poolFieldsHtml("GROQ_API_KEYS", s.pools?.GROQ_API_KEYS)}
-    <button class="btn accent full" style="margin-top:18px;" onclick="saveLlmDrawer()">Save Keys</button>
+    ${poolFieldsHtml("GROQ_API_KEYS", s.pools?.GROQ_API_KEYS, s.pool_labels?.GROQ_API_KEYS)}
+    <div class="muted" style="font-size:11.5px;margin-top:10px;">Optional labels stay only on this device so you remember which Gmail is added.</div>
+    <button class="btn accent full" style="margin-top:14px;" onclick="saveLlmDrawer()">Save Keys</button>
   `);
 }
 
 function saveLlmDrawer() {
   const s = getSettings();
-  const pools = { ...(s.pools || {}), GEMINI_API_KEYS: collectDrPool("GEMINI_API_KEYS"), GROQ_API_KEYS: collectDrPool("GROQ_API_KEYS") };
-  putSettings({ pools });
+  const gem = collectDrPoolWithLabels("GEMINI_API_KEYS");
+  const groq = collectDrPoolWithLabels("GROQ_API_KEYS");
+  const pools = { ...(s.pools || {}), GEMINI_API_KEYS: gem.keys, GROQ_API_KEYS: groq.keys };
+  const pool_labels = { ...(s.pool_labels || {}), GEMINI_API_KEYS: gem.labels, GROQ_API_KEYS: groq.labels };
+  putSettings({ pools, pool_labels });
   closeDrawer();
   toast("AI keys saved — tap Sync Secrets");
 }
 
-function cfAccountRowHtml(acc = "", tok = "") {
+function cfAccountRowHtml(acc = "", tok = "", label = "") {
   return `<div class="ep-card" data-cf-pair style="padding:10px;margin-bottom:8px;">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-      <span style="font-size:11.5px;font-weight:700;color:var(--muted);">Cloudflare Account</span>
+    <div class="row" style="justify-content:space-between;gap:6px;margin-bottom:6px;">
+      <input data-cf-label value="${escapeAttr(label)}" placeholder="Account / Gmail label (optional)" style="flex:1;font-size:12px;" />
       <button class="btn sec sm" type="button" onclick="this.closest('[data-cf-pair]').remove()">Remove</button>
     </div>
     <input data-cf-acc value="${escapeAttr(acc)}" placeholder="Cloudflare Account ID" style="margin-bottom:6px;font-family:ui-monospace,monospace;font-size:12px;" />
@@ -1320,7 +1352,7 @@ function addCfAccountRow() {
   const wrap = document.getElementById("dr_cf_list");
   if (!wrap) return;
   const tmp = document.createElement("div");
-  tmp.innerHTML = cfAccountRowHtml("", "");
+  tmp.innerHTML = cfAccountRowHtml("", "", "");
   wrap.appendChild(tmp.firstElementChild);
 }
 
@@ -1328,7 +1360,7 @@ function openArtDrawer() {
   const s = getSettings();
   let cfList = Array.isArray(s.cf_accounts) && s.cf_accounts.length
     ? s.cf_accounts
-    : (s.cf_id || s.cf_tok ? [{ acc: s.cf_id || "", tok: s.cf_tok || "" }] : [{ acc: "", tok: "" }]);
+    : (s.cf_id || s.cf_tok ? [{ acc: s.cf_id || "", tok: s.cf_tok || "", label: "" }] : [{ acc: "", tok: "", label: "" }]);
   openDrawer("Anime Art Keys", `
     <div class="label-row">
       <label>Cloudflare Workers AI (Primary Free FLUX · 6 Steps · 20/Ep)</label>
@@ -1337,27 +1369,31 @@ function openArtDrawer() {
     <div class="muted" style="font-size:11.5px;margin-bottom:8px;">
       2–3 free Cloudflare accounts (apna + bhai ka) add karo → roz ~120–150 high-quality FLUX images ₹0 me!
     </div>
-    <div id="dr_cf_list">${cfList.map(c => cfAccountRowHtml(c.acc, c.tok)).join("")}</div>
+    <div id="dr_cf_list">${cfList.map(c => cfAccountRowHtml(c.acc, c.tok, c.label || "")).join("")}</div>
     <button class="btn sec sm" type="button" onclick="addCfAccountRow()">+ Add Cloudflare Account</button>
 
     <div class="label-row" style="margin-top:18px;">
       <label>HuggingFace Tokens (Optional Paid/PRO Backup)</label>
       <a class="ext-link" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Tokens ↗</a>
     </div>
-    ${poolFieldsHtml("HF_TOKENS", s.pools?.HF_TOKENS)}
+    ${poolFieldsHtml("HF_TOKENS", s.pools?.HF_TOKENS, s.pool_labels?.HF_TOKENS)}
     <button class="btn accent full" style="margin-top:18px;" onclick="saveArtDrawer()">Save Art Keys</button>
   `);
 }
 
 function saveArtDrawer() {
   const s = getSettings();
-  const pools = { ...(s.pools || {}), HF_TOKENS: collectDrPool("HF_TOKENS") };
+  const hf = collectDrPoolWithLabels("HF_TOKENS");
+  const pools = { ...(s.pools || {}), HF_TOKENS: hf.keys };
+  const pool_labels = { ...(s.pool_labels || {}), HF_TOKENS: hf.labels };
   const cf_accounts = Array.from(document.querySelectorAll("[data-cf-pair]")).map(el => ({
+    label: (el.querySelector("[data-cf-label]")?.value || "").trim(),
     acc: (el.querySelector("[data-cf-acc]")?.value || "").trim(),
     tok: (el.querySelector("[data-cf-tok]")?.value || "").trim()
   })).filter(c => c.acc && c.tok);
   putSettings({
     pools,
+    pool_labels,
     cf_accounts,
     cf_id: cf_accounts[0]?.acc || "",
     cf_tok: cf_accounts[0]?.tok || ""
@@ -1373,7 +1409,7 @@ function openUpgradeDrawer() {
       <label>xAI / Grok Keys (Optional)</label>
       <a class="ext-link" href="https://console.x.ai/" target="_blank" rel="noopener">xAI Console ↗</a>
     </div>
-    ${poolFieldsHtml("XAI_API_KEYS", s.pools?.XAI_API_KEYS)}
+    ${poolFieldsHtml("XAI_API_KEYS", s.pools?.XAI_API_KEYS, s.pool_labels?.XAI_API_KEYS)}
     <label style="margin-top:16px;">Paid Image API Key (Future 10/10 Upgrade)</label>
     <input id="du_paid" type="password" value="${escapeAttr(s.paid_img || '')}" placeholder="Leave blank for 100% Free Flux mode" />
     <button class="btn accent full" style="margin-top:18px;" onclick="saveUpgradeDrawer()">Save Upgrade Keys</button>
@@ -1382,8 +1418,10 @@ function openUpgradeDrawer() {
 
 function saveUpgradeDrawer() {
   const s = getSettings();
-  const pools = { ...(s.pools || {}), XAI_API_KEYS: collectDrPool("XAI_API_KEYS") };
-  putSettings({ pools, paid_img: document.getElementById("du_paid").value.trim() });
+  const xai = collectDrPoolWithLabels("XAI_API_KEYS");
+  const pools = { ...(s.pools || {}), XAI_API_KEYS: xai.keys };
+  const pool_labels = { ...(s.pool_labels || {}), XAI_API_KEYS: xai.labels };
+  putSettings({ pools, pool_labels, paid_img: document.getElementById("du_paid").value.trim() });
   closeDrawer();
   toast("Saved");
 }
