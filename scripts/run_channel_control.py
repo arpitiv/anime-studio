@@ -59,7 +59,7 @@ def main():
             f"🔥 SEASON KILLED & DEEP-REBOOTED\n"
             f"📺 {ch.get('name')}\n"
             f"🛑 Archived: {old_title}\n"
-            f"✨ New Season: {bible.get('title', new_sid)} (30 Eps Ready)"
+            f"✨ New Season: {bible.get('title', new_sid)} (10 Eps Ready)"
         )
         print(f"[Control] Kill & Reboot complete -> {new_sid}")
         return
@@ -84,7 +84,7 @@ def main():
         send_telegram_message(
             f"🔄 MID-SEASON PIVOT COMPLETE!\n"
             f"📺 {ch.get('name')} · {bible.get('title')}\n"
-            f"✍️ Rewrote Episodes {args.from_ep}–30 with new direction.\n"
+            f"✍️ Rewrote Episodes {args.from_ep}–10 with new direction.\n"
             f"📝 Note: {args.reason}"
         )
         print(f"[Control] Pivoted {sid} from Ep {args.from_ep}")

@@ -1,13 +1,90 @@
-"""Anime Cinema Voice Engine v2.7 — Strict Gemini Native Multi-Speaker Expressive TTS."""
+"""Anime Studio v2.8 — Kaliyuga-Grade Gemini Native Voice Engine + Exact Speech Alignment + Hindi Gender Guard."""
 import os
+import re
 import wave
 import base64
 import requests
+import numpy as np
 from engine.key_pool import _parse_pool
 
 
 class VoiceQuotaPauseError(RuntimeError):
     """Raised when all Gemini TTS keys hit quota/429 — pauses cleanly instead of robotic Edge-TTS."""
+
+
+FEMALE_GEMINI_VOICES = {
+    "aoede", "kore", "leda", "zephyr", "autonoe", "callirrhoe",
+    "despina", "erinome", "laomedeia", "pulcherrima", "sulafat", "vindemiatrix",
+}
+
+
+def is_female_voice(voice_name: str) -> bool:
+    return (voice_name or "").strip().lower() in FEMALE_GEMINI_VOICES
+
+
+def fix_hindi_gender_grammar(line: str, female: bool) -> str:
+    """Prevents female anime characters from accidentally speaking masculine 1st-person Hindi verbs."""
+    if not female or not line:
+        return line
+    # Only fix clear 1st-person masculine endings when speaker is female
+    replacements = [
+        (r"\bmaarunga\b", "maarungi"),
+        (r"\bkarunga\b", "karungi"),
+        (r"\bdunga\b", "dungi"),
+        (r"\blunga\b", "lungi"),
+        (r"\bjaunga\b", "jaungi"),
+        (r"\baaunga\b", "aaungi"),
+        (r"\bbolunga\b", "bolungi"),
+        (r"\bbataunga\b", "bataungi"),
+        (r"\bchhodunga\b", "chhodungi"),
+        (r"\brokunga\b", "rokungi"),
+        (r"\bdekunga\b", "dekhungi"),
+        (r"\bdekhunga\b", "dekhungi"),
+        (r"\bsamjhunga\b", "samjhungi"),
+        (r"\brahunga\b", "rahungi"),
+        (r"\bbanunga\b", "banungi"),
+        (r"\bmain\s+([^.,!?]{0,28}?)\s+raha\s+hoon\b", r"main \1 rahi hoon"),
+        (r"\bmain\s+([^.,!?]{0,28}?)\s+raha\s+hu\b", r"main \1 rahi hu"),
+        (r"\bmain\s+([^.,!?]{0,28}?)\s+raha\s+tha\b", r"main \1 rahi thi"),
+        (r"\bmain\s+([^.,!?]{0,28}?)\s+gaya\s+tha\b", r"main \1 gayi thi"),
+        (r"\bmain\s+([^.,!?]{0,28}?)\s+chuka\s+hoon\b", r"main \1 chuki hoon"),
+        (r"\bmain\s+([^.,!?]{0,28}?)\s+sakta\s+hoon\b", r"main \1 sakti hoon"),
+        (r"\bmain\s+([^.,!?]{0,28}?)\s+kar\s+sakta\b", r"main \1 kar sakti"),
+    ]
+    out = line
+    for pat, rep in replacements:
+        def _match_case(m, _rep=rep):
+            res = m.expand(_rep)
+            if m.group(0).isupper():
+                return res.upper()
+            if m.group(0)[0].isupper():
+                return res[0].upper() + res[1:]
+            return res
+        out = re.sub(pat, _match_case, out, flags=re.IGNORECASE)
+    return out
+
+
+def sanitize_dialogue_gender(
+    dialogue_lines: list[dict],
+    speaker_a: str,
+    voice_a: str,
+    speaker_b: str,
+    voice_b: str,
+) -> list[dict]:
+    """Returns a cleaned copy of dialogue_lines with gender-matched Hindi verbs and zero NONE/SFX tags."""
+    fem_a = is_female_voice(voice_a)
+    fem_b = is_female_voice(voice_b)
+    cleaned = []
+    for item in dialogue_lines or []:
+        spk = str(item.get("speaker") or speaker_a).strip()
+        txt = str(item.get("line") or "").strip()
+        if not txt or spk.upper() in ("NONE", "SFX", "BG", "SYSTEM", "ACTION"):
+            continue
+        is_a = spk.upper() == speaker_a.upper()
+        spk_norm = speaker_a if is_a else speaker_b
+        txt_fixed = fix_hindi_gender_grammar(txt, fem_a if is_a else fem_b)
+        cleaned.append({"speaker": spk_norm, "line": txt_fixed})
+    return cleaned
 
 
 def _write_pcm_to_wav(pcm_bytes: bytes, out_path: str, sr: int = 24000):
@@ -19,6 +96,87 @@ def _write_pcm_to_wav(pcm_bytes: bytes, out_path: str, sr: int = 24000):
         wf.writeframes(pcm_bytes)
 
 
+def align_dialogue_to_audio(samples: np.ndarray, sr: int, dialogue_lines: list[dict], offset_s: float = 0.0) -> list[tuple[float, float, str, str]]:
+    """
+    Aligns spoken dialogue chunks to actual vocal energy bursts inside the act audio
+    so subtitles track real speech onset/offset with near-0.0s drift!
+    Returns list of (start_s, end_s, speaker, subtitle_chunk).
+    """
+    if len(samples) == 0 or not dialogue_lines:
+        return []
+    dur_s = len(samples) / float(sr)
+
+    # Expand dialogue lines into crisp 6-word subtitle chunks
+    chunks = []
+    for item in dialogue_lines:
+        spk = str(item.get("speaker") or "").strip()
+        txt = str(item.get("line") or "").strip()
+        if not txt or spk.upper() in ("NONE", "SFX", "BG", "SYSTEM", "ACTION"):
+            continue
+        words = txt.split()
+        for j in range(0, len(words), 6):
+            ch = " ".join(words[j:j + 6]).strip()
+            if ch:
+                chunks.append((spk, ch, max(3, len(ch))))
+    if not chunks:
+        return []
+
+    # Compute 20ms RMS envelope to locate true vocal start/end and internal pauses
+    hop = max(1, int(0.02 * sr))
+    n_frames = len(samples) // hop
+    if n_frames < 5:
+        total_w = sum(c[2] for c in chunks) or 1
+        cur = offset_s
+        out = []
+        for spk, ch, w in chunks:
+            span = dur_s * (w / float(total_w))
+            out.append((cur, cur + span, spk, ch))
+            cur += span
+        return out
+
+    framed = samples[:n_frames * hop].reshape(n_frames, hop)
+    rms = np.sqrt(np.mean(framed ** 2, axis=1) + 1e-12)
+    peak = float(np.percentile(rms, 95)) or 1e-6
+    thresh = max(0.008, peak * 0.12)
+    active = rms > thresh
+
+    # Find true speech start & end (ignoring leading/trailing silence)
+    idx_active = np.where(active)[0]
+    if len(idx_active) < 3:
+        start_f, end_f = 0, n_frames - 1
+    else:
+        start_f, end_f = int(idx_active[0]), int(idx_active[-1])
+
+    # Build cumulative speech-activity weight curve so pauses don't advance subtitles prematurely!
+    speech_weight = np.where(active, 1.0, 0.08).astype(np.float32)
+    speech_weight[:start_f] = 0.0
+    speech_weight[end_f + 1:] = 0.0
+    cum_w = np.cumsum(speech_weight)
+    total_speech_w = float(cum_w[-1])
+    if total_speech_w <= 0.1:
+        total_speech_w = float(n_frames)
+        cum_w = np.arange(1, n_frames + 1, dtype=np.float32)
+
+    total_chars = sum(c[2] for c in chunks) or 1
+    windows = []
+    acc_chars = 0.0
+    for idx_c, (spk, ch, w) in enumerate(chunks):
+        t0_target = (acc_chars / float(total_chars)) * total_speech_w
+        acc_chars += w
+        t1_target = (acc_chars / float(total_chars)) * total_speech_w
+
+        f0 = int(np.searchsorted(cum_w, t0_target))
+        f1 = int(np.searchsorted(cum_w, t1_target))
+        f0 = max(start_f, min(end_f, f0))
+        f1 = max(f0 + 1, min(n_frames, f1))
+        s0 = offset_s + (f0 * hop) / float(sr)
+        s1 = offset_s + (f1 * hop) / float(sr)
+        if idx_c == len(chunks) - 1:
+            s1 = max(s1, offset_s + ((end_f + 1) * hop) / float(sr))
+        windows.append((s0, s1, spk, ch))
+    return windows
+
+
 def _try_gemini_two_speaker_tts(
     dialogue_lines: list[dict],
     speaker_a: str,
@@ -28,7 +186,7 @@ def _try_gemini_two_speaker_tts(
     out_wav: str,
 ) -> bool:
     keys = list(_parse_pool("GEMINI_API_KEYS", "GEMINI_API_KEY"))
-    for _extra in ("GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEY_4"):
+    for _extra in ("GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEY_4", "GEMINI_API_KEY_5"):
         _v = os.environ.get(_extra, "").strip()
         if _v and _v not in keys:
             keys.append(_v)
@@ -36,37 +194,67 @@ def _try_gemini_two_speaker_tts(
         return False
 
     tts_models = ["gemini-2.5-flash-preview-tts", "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
-    script_lines = []
-    for item in dialogue_lines:
-        spk = (item.get("speaker") or speaker_a).strip()
-        txt = (item.get("line") or "").strip()
-        if not txt:
-            continue
-        spk_norm = speaker_a if spk.upper() == speaker_a.upper() else speaker_b
-        script_lines.append(f"{spk_norm}: {txt}")
+    try:
+        mr = requests.get(f"https://generativelanguage.googleapis.com/v1beta/models?key={keys[0]}", timeout=12)
+        if mr.status_code == 200:
+            for item in (mr.json().get("models") or []):
+                nm = str(item.get("name", "")).replace("models/", "").strip()
+                if "tts" in nm.lower() and nm not in tts_models:
+                    tts_models.append(nm)
+    except Exception:
+        pass
 
-    if not script_lines:
+    cleaned = sanitize_dialogue_gender(dialogue_lines, speaker_a, voice_a, speaker_b, voice_b)
+    if not cleaned:
         return False
 
-    prompt = (
-        "Perform this intense Hindi-English (Hinglish) anime drama scene with raw, human-like emotional acting. "
-        "Vary pitch, whisper on secrets, crack with betrayal, raise intensity on shocks, and add natural micro-pauses. "
-        "Zero robotic monotone. Speak ONLY the dialogue lines cleanly:\n\n"
-        + "\n".join(script_lines)
-    )
+    # v27.1 VOICE SWAP GUARD:
+    # If only 1 unique speaker speaks in this act (common in Act 1 hooks!), use single-speaker voiceConfig
+    # so Gemini multi-speaker TTS NEVER accidentally defaults to speaker_a's (male) voice for a female line!
+    unique_speakers = list(dict.fromkeys(item["speaker"] for item in cleaned))
+    if len(unique_speakers) == 1:
+        solo_spk = unique_speakers[0]
+        solo_voice = voice_a if solo_spk.upper() == speaker_a.upper() else voice_b
+        solo_gender = "FEMALE" if is_female_voice(solo_voice) else "MALE"
+        solo_script = "\n".join(item["line"] for item in cleaned)
+        prompt = (
+            f"Perform these intense Hindi-English (Hinglish) anime drama lines as {solo_spk} ({solo_gender} voice) "
+            "with raw, human-like emotional acting, crisp pacing, whisper on secrets, and explosive intensity on shocks. "
+            "Zero robotic monotone. Speak ONLY the lines cleanly:\n\n"
+            + solo_script
+        )
+        speech_cfg = {
+            "voiceConfig": {
+                "prebuiltVoiceConfig": {"voiceName": solo_voice}
+            }
+        }
+        mode_tag = f"Single-Speaker Lock ({solo_spk}->{solo_voice})"
+    else:
+        fem_a = "FEMALE" if is_female_voice(voice_a) else "MALE"
+        fem_b = "FEMALE" if is_female_voice(voice_b) else "MALE"
+        script_lines = [f"{item['speaker']}: {item['line']}" for item in cleaned]
+        prompt = (
+            "Perform this intense Hindi-English (Hinglish) anime drama scene with raw, human-like emotional acting. "
+            f"STRICT VOICE LOCK: {speaker_a} MUST ALWAYS use {fem_a} voice ({voice_a}), and {speaker_b} MUST ALWAYS use {fem_b} voice ({voice_b}). "
+            "NEVER swap speaker voices or genders on any line. Crisp anime trailer pacing, whisper on secrets, explosive intensity on shocks. "
+            "Zero robotic monotone. Speak ONLY the dialogue lines cleanly:\n\n"
+            + "\n".join(script_lines)
+        )
+        speech_cfg = {
+            "multiSpeakerVoiceConfig": {
+                "speakerVoiceConfigs": [
+                    {"speaker": speaker_a, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_a}}},
+                    {"speaker": speaker_b, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_b}}},
+                ]
+            }
+        }
+        mode_tag = f"Multi-Speaker Lock ({speaker_a}->{voice_a}, {speaker_b}->{voice_b})"
 
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "multiSpeakerVoiceConfig": {
-                    "speakerVoiceConfigs": [
-                        {"speaker": speaker_a, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_a}}},
-                        {"speaker": speaker_b, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_b}}},
-                    ]
-                }
-            },
+            "speechConfig": speech_cfg,
         },
     }
 
@@ -83,7 +271,7 @@ def _try_gemini_two_speaker_tts(
                         b64 = inline.get("data")
                         if b64:
                             _write_pcm_to_wav(base64.b64decode(b64), out_wav, sr=24000)
-                            print(f"[Voice] Gemini Native Multi-Speaker TTS OK ({model})")
+                            print(f"[Voice] Gemini Native TTS OK ({model} · {mode_tag})")
                             return True
                 elif r.status_code in (400, 404):
                     break

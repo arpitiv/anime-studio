@@ -55,19 +55,19 @@ def main():
             print(f"[Autopilot] {cid} scheduled for {sched_str} IST (not due yet).")
             continue
 
-        # Find next unrendered episode (1..30)
+        # Find next unrendered episode (1..10)
         rendered_eps = {int(e["ep"]) for e in catalog.get("seasons", {}).get(sid, {}).get("episodes", [])}
         next_ep = 1
-        while next_ep in rendered_eps and next_ep <= 30:
+        while next_ep in rendered_eps and next_ep <= 10:
             next_ep += 1
 
-        if next_ep > 30:
+        if next_ep > 10:
             ch["status"] = "completed"
             ch["autopilot_enabled"] = False
             send_telegram_message(
-                f"🏆 ALL 30 EPISODES COMPLETE!\n"
+                f"🏆 ALL 10 EPISODES COMPLETE!\n"
                 f"📺 {ch.get('name')} · {ch.get('active_series_title')}\n"
-                f"🍿 Ab app me jaake 1-Tap 'Compile 30-Min 16:9 Movie' dabao!"
+                f"🍿 Ab app me jaake 1-Tap 'Compile 10-Min 16:9 Movie' dabao!"
             )
             continue
 
@@ -77,13 +77,13 @@ def main():
         if res.returncode == 0:
             ch["last_auto_render_date_ist"] = today_ist
             rendered_any = True
-            if next_ep >= 30:
+            if next_ep >= 10:
                 ch["status"] = "completed"
                 ch["autopilot_enabled"] = False
                 send_telegram_message(
-                    f"🏆 SEASON FINALE RENDERED (EP 30/30)!\n"
+                    f"🏆 SEASON FINALE RENDERED (EP 10/10)!\n"
                     f"📺 {ch.get('name')} · {ch.get('active_series_title')}\n"
-                    f"🍿 30-Min 16:9 Full Movie compile karne ke liye ready hai!"
+                    f"🍿 10-Min 16:9 Full Movie compile karne ke liye ready hai!"
                 )
             # Save progress immediately after each channel render
             with open(ch_path, "w", encoding="utf-8") as f:

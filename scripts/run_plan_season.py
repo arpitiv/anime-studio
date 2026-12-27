@@ -1,4 +1,4 @@
-"""CLI runner: Deep 5-Pass (or Fast) 30-Episode Season Planner + Channel Binding + Telegram Alert."""
+"""CLI runner: Deep 5-Pass (or Fast) 10-Episode Season Planner + Channel Binding + Telegram Alert."""
 import os
 import sys
 import json
@@ -39,7 +39,7 @@ def main():
         ch = next((c for c in channels_doc.get("channels", []) if c.get("id") == args.channel_id), None)
 
     season_id = args.season_id.strip() or f"{args.channel_id}_s_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M')}"
-    print(f"[Plan] Starting {args.mode.upper()} 30-Ep Season Plan: {season_id} on {args.channel_id} ({args.category} / {args.flavor})")
+    print(f"[Plan] Starting {args.mode.upper()} 10-Ep Season Plan: {season_id} on {args.channel_id} ({args.category} / {args.flavor})")
 
     if args.mode == "deep":
         bible = plan_deep_30_episode_season(
@@ -88,7 +88,7 @@ def main():
     score = bible.get("critic_audit", {}).get("readiness_score", 9.0)
     ch_name = ch.get("name", args.channel_id) if ch else args.channel_id
     tg_msg = (
-        f"🧠 30-EP SEASON BIBLE READY! ({args.mode.upper()})\n\n"
+        f"🧠 10-EP SEASON BIBLE READY! ({args.mode.upper()})\n\n"
         f"📺 Channel: {ch_name}\n"
         f"🎬 Series: {bible.get('title')}\n"
         f"⭐ Critic Score: {score}/10\n"

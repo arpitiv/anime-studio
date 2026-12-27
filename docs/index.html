@@ -676,7 +676,7 @@ async function dispatchWorkflow(wf, inputs = {}) {
 /* ================= LIVE STOPWATCH TRACKER ================= */
 function getStagesForWorkflow(name) {
   const n = (name || "").toLowerCase();
-  if (n.includes("plan")) return ["Concept Battle", "Character DNA", "3-Act Arc", "30-Ep Expansion", "Critic Audit"];
+  if (n.includes("plan")) return ["Concept Battle", "Character DNA", "3-Act Arc", "10-Ep Expansion", "Critic Audit"];
   if (n.includes("control") || n.includes("pivot")) return ["Load State", "AI Rewrite", "Save & Alert"];
   if (n.includes("movie") || n.includes("compile")) return ["Fetch 16:9", "Stitch", "Audio Master", "Upload Movie"];
   return ["Storyboard", "20 Panels", "2-Speaker Dub", "9:16 + 16:9 VFX", "Release & Alert"];
@@ -846,7 +846,7 @@ function renderChannelGrid() {
         <div class="ch-foot">
           <div class="ch-bar"><div style="width:${pct}%"></div></div>
           <div class="ch-meta">
-            <span>${eps.length}/30 eps</span>
+            <span>${eps.length}/10 eps</span>
             <span>${escapeHtml(ch.schedule_time_ist || "18:00")} IST</span>
           </div>
         </div>
@@ -884,9 +884,9 @@ function renderChannelSubView() {
         </div>
         <div class="hero-title">${escapeHtml(ch.active_series_title || ch.name.replace(/^Channel \d+\s*[·\-]\s*/i, ""))}</div>
         <div class="muted">${escapeHtml(bible?.logline || "No active season yet. Discuss a concept in AI Chat or start a Deep 5-Pass Analysis.")}</div>
-        <div class="pbar" style="margin-top:14px;"><div class="pbar-fill" style="width:${Math.min(100, Math.round((eps.length/30)*100))}%"></div></div>
+        <div class="pbar" style="margin-top:14px;"><div class="pbar-fill" style="width:${Math.min(100, Math.round((eps.length/10)*100))}%"></div></div>
         <div class="row" style="justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:14px;">
-          <span>${eps.length} of 30 Episodes</span>
+          <span>${eps.length} of 10 Episodes</span>
           <span>Daily Time: ${escapeHtml(ch.schedule_time_ist || "18:00")} IST</span>
         </div>
         ${primaryCta}
@@ -993,7 +993,7 @@ function openNewSeasonDrawer(cid) {
   const ch = getChannel(cid);
   const catOpts = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${ch.category===k?'selected':''}>${v}</option>`).join("");
   const flvOpts = Object.entries(FLAVORS).map(([k, v]) => `<option value="${k}" ${ch.flavor===k?'selected':''}>${v}</option>`).join("");
-  openDrawer("Plan New 30-Ep Season", `
+  openDrawer("Plan New 10-Ep Season", `
     <label>Category</label>
     <select id="dr_cat">${catOpts}</select>
     <label>Flavor</label>
@@ -1568,7 +1568,7 @@ async function sendChannelChat() {
     const eps = getRenderedEps(ch.active_series_id);
     const bible = ch.active_series_id ? STATE.bibles[ch.active_series_id] : null;
     const sysPrompt = `You are the AI Anime Showrunner for ${ch.name} (${ch.id}). Reply in crisp natural Hinglish.
-Context: Category=${ch.category}, Flavor=${ch.flavor}, Status=${ch.status}, Schedule=${ch.schedule_time_ist} IST, Active=${ch.active_series_title || "None"} (${eps.length}/30 eps, approved=${ch.bible_approved}). Logline=${bible?.logline || "None"}.
+Context: Category=${ch.category}, Flavor=${ch.flavor}, Status=${ch.status}, Schedule=${ch.schedule_time_ist} IST, Active=${ch.active_series_title || "None"} (${eps.length}/10 eps, approved=${ch.bible_approved}). Logline=${bible?.logline || "None"}.
 If user wants to kill before Ep 5, gently warn Shorts needs 5-6 eps, but still offer approval card if they insist.
 When proposing an action, append ONE block at the end:
 <<<ACTION_CARD

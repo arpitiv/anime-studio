@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anime-studio-v2-7';
+const CACHE_NAME = 'anime-studio-v2-8-0';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

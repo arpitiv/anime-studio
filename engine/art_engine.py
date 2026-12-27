@@ -1,30 +1,52 @@
-"""Option A Square Master (1024x1024) Image Engine with Multi-Account Cloudflare FLUX Pool & Character Seed Lock."""
+"""AIRA Studio OS v26.0 — Kaliyuga-Grade 2D Dark Manhwa Image Engine (Zero Scanline, Zero 3D Portrait)."""
 import os
 import io
 import time
 import base64
 import urllib.parse
 import requests
-from PIL import Image, ImageDraw
-from engine.key_pool import HF_POOL, PAID_IMG_POOL
+import numpy as np
+from PIL import Image
+from engine.key_pool import HF_POOL, PAID_IMG_POOL, _parse_pool
+
+
+def _extract_cf_hex_id(s: str) -> str:
+    import re
+    m = re.search(r"\b([0-9a-fA-F]{32})\b", (s or "").strip())
+    return m.group(1).lower() if m else ""
 
 
 def _load_cf_accounts() -> list[tuple[str, str]]:
-    """Loads multi-account Cloudflare pairs from CF_ACCOUNTS (account_id:api_token per line) + single CF_ACCOUNT_ID/CF_API_TOKEN."""
     pairs: list[tuple[str, str]] = []
+    def _add(a: str, t: str):
+        a = a.strip().strip('"').strip("'")
+        t = t.strip().strip('"').strip("'")
+        if not a or not t:
+            return
+        ha, ht = _extract_cf_hex_id(a), _extract_cf_hex_id(t)
+        # Auto-heal if user accidentally put token:account_id or pasted a dashboard URL!
+        if ha:
+            a = ha
+        elif ht:
+            a, t = ht, a
+        if (a, t) not in pairs:
+            pairs.append((a, t))
+
     raw_pool = os.environ.get("CF_ACCOUNTS", "").strip()
     if raw_pool:
         for line in raw_pool.replace(",", "\n").splitlines():
             line = line.strip()
             if ":" in line:
-                acc, tok = line.split(":", 1)
-                acc, tok = acc.strip(), tok.strip()
-                if acc and tok:
-                    pairs.append((acc, tok))
+                # Handle optional https://... before splitting if needed
+                parts = line.split(":")
+                if len(parts) == 2:
+                    _add(parts[0], parts[1])
+                elif len(parts) > 2:
+                    _add(":".join(parts[:-1]), parts[-1])
     single_acc = os.environ.get("CF_ACCOUNT_ID", "").strip()
     single_tok = os.environ.get("CF_API_TOKEN", "").strip()
-    if single_acc and single_tok and (single_acc, single_tok) not in pairs:
-        pairs.append((single_acc, single_tok))
+    if single_acc and single_tok:
+        _add(single_acc, single_tok)
     return pairs
 
 
@@ -32,8 +54,25 @@ _CF_ACCOUNTS = _load_cf_accounts()
 _CF_IDX = 0
 
 
+MANGA_2D_LOCK = (
+    "Masterpiece 2D Japanese manga & Korean manhwa webtoon panel, razor-sharp black ink lineart, "
+    "dramatic cel-shading, cinematic rim lighting, consistent character face hair and outfit, "
+    "NO 3D render, NO photorealism, NO text, NO speech bubbles, NO watermarks, NO logos. "
+)
+
+
+def _enforce_2d_manga_prompt(prompt: str, simplified: bool = False) -> str:
+    p = (prompt or "").strip()
+    if simplified:
+        # Clean, shorter prompt for retry pass if a provider choked on length or strict keywords
+        short = p.replace("blood", "crimson energy").replace("kill", "clash").replace("dead", "fallen")
+        return ("2D dark anime manhwa panel, crisp black ink lineart, dramatic lighting, no 3D, no text. " + short)[:480]
+    if "NO 3D render" not in p:
+        p = MANGA_2D_LOCK + p
+    return p[:950]
+
+
 def _try_paid_gemini_image(prompt: str) -> bytes | None:
-    """Optional paid/billing-enabled Gemini Imagen key if user adds one later."""
     for pos, key in PAID_IMG_POOL.iter_keys():
         url = f"https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key={key}"
         payload = {"instances": [{"prompt": prompt}], "parameters": {"sampleCount": 1, "aspectRatio": "1:1"}}
@@ -49,8 +88,42 @@ def _try_paid_gemini_image(prompt: str) -> bytes | None:
     return None
 
 
-def _try_cloudflare_flux(prompt: str, seed: int) -> bytes | None:
-    """Primary ₹0 High-Quality Engine: Rotates across all configured Cloudflare Workers AI accounts (FLUX.1-schnell, max steps=6)."""
+def _try_gemini_native_image(prompt: str) -> bytes | None:
+    """Free-tier friendly Gemini native image generation fallback using rotated GEMINI_API_KEYS."""
+    keys = list(_parse_pool("GEMINI_API_KEYS", "GEMINI_API_KEY"))
+    for _extra in ("GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEY_4", "GEMINI_API_KEY_5"):
+        _v = os.environ.get(_extra, "").strip()
+        if _v and _v not in keys:
+            keys.append(_v)
+    if not keys:
+        return None
+    models = ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]
+    payload = {
+        "contents": [{"parts": [{"text": f"Generate a 1:1 square image: {prompt}"}]}],
+        "generationConfig": {"responseModalities": ["IMAGE"]},
+    }
+    for model in models:
+        for key in keys:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+            try:
+                r = requests.post(url, json=payload, timeout=65)
+                if r.status_code == 200:
+                    cands = r.json().get("candidates") or []
+                    for c in cands:
+                        for part in (c.get("content") or {}).get("parts") or []:
+                            inline = part.get("inlineData") or {}
+                            b64 = inline.get("data")
+                            if b64:
+                                return base64.b64decode(b64)
+                elif r.status_code in (400, 404):
+                    break
+            except Exception as exc:
+                print(f"[Art/GeminiImg/{model}] err: {exc}")
+    return None
+
+
+def _try_cloudflare_flux(prompt: str, seed: int, steps: int = 4, model_path: str = "@cf/black-forest-labs/flux-1-schnell") -> bytes | None:
+    """Primary ₹0 Engine: Multi-account Cloudflare FLUX.1-schnell (or SDXL-Lightning backup)."""
     global _CF_IDX
     if not _CF_ACCOUNTS:
         return None
@@ -58,95 +131,117 @@ def _try_cloudflare_flux(prompt: str, seed: int) -> bytes | None:
     for attempt in range(n):
         pos = (_CF_IDX + attempt) % n
         acc, tok = _CF_ACCOUNTS[pos]
-        url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+        url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{model_path}"
         headers = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
+        body = {"prompt": prompt, "steps": max(1, min(8, int(steps)))} if "flux" in model_path else {"prompt": prompt}
         try:
-            r = requests.post(
-                url,
-                headers=headers,
-                json={"prompt": prompt, "steps": 6, "seed": seed},
-                timeout=90,
-            )
+            r = requests.post(url, headers=headers, json=body, timeout=65)
             if r.status_code == 200:
+                ctype = r.headers.get("content-type", "")
+                if ctype.startswith("image"):
+                    _CF_IDX = (pos + 1) % n
+                    return r.content
                 data = r.json()
-                if data.get("result", {}).get("image"):
-                    _CF_IDX = (pos + 1) % n  # Round-robin across accounts to spread daily 10k neurons evenly
-                    return base64.b64decode(data["result"]["image"])
-            print(f"[Art/CF[{pos}]] HTTP {r.status_code}, rotating to next Cloudflare account...")
+                b64 = (data.get("result") or {}).get("image")
+                if b64:
+                    _CF_IDX = (pos + 1) % n
+                    return base64.b64decode(b64)
+            print(f"[Art/CF[{pos}]] HTTP {r.status_code}: {r.text[:120]}")
             if r.status_code in (402, 403, 429, 503):
                 _CF_IDX = (pos + 1) % n
                 time.sleep(1.0)
         except Exception as exc:
             print(f"[Art/CF[{pos}]] err: {exc}")
+            time.sleep(0.8)
     return None
 
 
 def _try_hf_flux(prompt: str, seed: int) -> bytes | None:
     models = [
         "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
-        "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell",
+        "https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0",
     ]
     for pos, token in HF_POOL.iter_keys():
         headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
         payload = {"inputs": prompt, "parameters": {"width": 1024, "height": 1024, "seed": seed}}
         for url in models:
             try:
-                r = requests.post(url, headers=headers, json=payload, timeout=90)
+                r = requests.post(url, headers=headers, json=payload, timeout=70)
                 if r.status_code == 200 and r.headers.get("content-type", "").startswith("image"):
                     return r.content
                 if r.status_code in (402, 429, 503):
                     HF_POOL.advance(pos)
-                    time.sleep(1.5)
+                    time.sleep(1.2)
                     break
             except Exception as exc:
                 print(f"[Art/HF[{pos}]] err: {exc}")
     return None
 
 
-def _try_pollinations_flux(prompt: str, seed: int) -> bytes | None:
-    encoded = urllib.parse.quote(prompt[:900], safe="")
-    url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model=flux&seed={seed}&nologo=true"
+def _try_pollinations_flux(prompt: str, seed: int, model: str = "flux") -> bytes | None:
+    encoded = urllib.parse.quote(prompt[:850], safe="")
+    url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model={model}&seed={seed}&nologo=true"
     try:
-        r = requests.get(url, timeout=95)
-        if r.status_code == 200 and len(r.content) > 12000:
+        r = requests.get(url, timeout=75, headers={"User-Agent": "Mozilla/5.0"})
+        if r.status_code == 200 and len(r.content) > 18000 and r.headers.get("content-type", "").startswith("image"):
             return r.content
+        print(f"[Art/Poll/{model}] HTTP {r.status_code} len={len(r.content)}")
     except Exception as exc:
-        print(f"[Art/Pollinations] err: {exc}")
+        print(f"[Art/Poll/{model}] err: {exc}")
     return None
 
 
-def _stylized_fallback(out_path: str, accent_rgb: list[int]):
-    img = Image.new("RGB", (1024, 1024), (10, 12, 18))
-    draw = ImageDraw.Draw(img)
-    r, g, b = accent_rgb
-    for y in range(0, 1024, 6):
-        alpha = max(0.0, 1.0 - abs(y - 512) / 512.0) * 0.35
-        col = (int(10 + r * alpha), int(12 + g * alpha), int(18 + b * alpha))
-        draw.line([(0, y), (1024, y)], fill=col, width=4)
-    img.save(out_path)
+def _decode_and_validate(raw_bytes: bytes | None):
+    """Rejects blank, solid, corrupt, low-contrast, or horizontal-scanline placeholder images."""
+    if not raw_bytes or len(raw_bytes) < 18000:
+        return None
+    try:
+        im = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+        if im.width < 256 or im.height < 256:
+            return None
+        gray = im.convert("L")
+        extrema = gray.getextrema()
+        if extrema and (extrema[1] - extrema[0]) < 24:
+            return None
+        arr = np.array(gray, dtype=np.float32)
+        mean_luma = float(np.mean(arr))
+        std_luma = float(np.std(arr))
+        if mean_luma < 10.0 or mean_luma > 246.0 or std_luma < 14.0:
+            return None
+        # Reject pure horizontal scanlines (low horizontal gradient vs vertical gradient)
+        gx = float(np.mean(np.abs(np.diff(arr, axis=1))))
+        if gx < 1.8:
+            return None
+        if im.size != (1024, 1024):
+            im = im.resize((1024, 1024), Image.Resampling.LANCZOS)
+        return im
+    except Exception:
+        return None
 
 
-def generate_square_panel(prompt: str, out_path: str, seed: int = 424242, accent_rgb: list[int] | None = None) -> str:
-    """Generates a 1024x1024 Option A Square Master panel: Paid -> Cloudflare Multi-Account FLUX (steps=6) -> HF -> Pollinations."""
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    accent = accent_rgb or [235, 45, 75]
+def generate_square_panel(prompt: str, out_path: str, seed: int = 424242, accent_rgb: list[int] | None = None, return_provider: bool = False):
+    """Generates a verified real 1024x1024 2D anime panel with zero silent scanline fallback."""
+    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+    for retry_idx in range(2):
+        cur_seed = seed + (retry_idx * 97)
+        cur_prompt = _enforce_2d_manga_prompt(prompt, simplified=(retry_idx == 1))
+        providers = [
+            ("paid_imagen", lambda s, p=cur_prompt: _try_paid_gemini_image(p)),
+            ("cf_flux_s4", lambda s, p=cur_prompt: _try_cloudflare_flux(p, s, steps=4, model_path="@cf/black-forest-labs/flux-1-schnell")),
+            ("gemini_img", lambda s, p=cur_prompt: _try_gemini_native_image(p)),
+            ("hf_flux", lambda s, p=cur_prompt: _try_hf_flux(p, s)),
+            ("cf_sdxl_lt", lambda s, p=cur_prompt: _try_cloudflare_flux(p, s, steps=4, model_path="@cf/stabilityai/stable-diffusion-xl-base-1.0")),
+            ("pollinations_flux", lambda s, p=cur_prompt: _try_pollinations_flux(p, s, model="flux")),
+            ("pollinations_turbo", lambda s, p=cur_prompt: _try_pollinations_flux(p, s, model="turbo")),
+        ]
+        for pname, fn in providers:
+            raw = fn(cur_seed)
+            img = _decode_and_validate(raw)
+            if img is not None:
+                img.save(out_path, format="PNG")
+                if os.path.getsize(out_path) >= 18000:
+                    return (out_path, pname) if return_provider else out_path
+        time.sleep(1.5)
 
-    raw = (
-        _try_paid_gemini_image(prompt)
-        or _try_cloudflare_flux(prompt, seed)
-        or _try_hf_flux(prompt, seed)
-        or _try_pollinations_flux(prompt, seed)
-    )
-    if raw:
-        try:
-            img = Image.open(io.BytesIO(raw)).convert("RGB")
-            if img.size != (1024, 1024):
-                img = img.resize((1024, 1024), Image.Resampling.LANCZOS)
-            img.save(out_path, format="PNG")
-            return out_path
-        except Exception as exc:
-            print(f"[Art] Decode err: {exc}")
-
-    print(f"[Art] Using stylized fallback for {os.path.basename(out_path)}")
-    _stylized_fallback(out_path, accent)
-    return out_path
+    print(f"[Art] FAILED all 7 real providers for {os.path.basename(out_path)} — NO scanline placeholder written!")
+    return (None, "failed") if return_provider else ""
